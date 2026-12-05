@@ -1,5 +1,6 @@
 // /functions/[[path]].js
 // Reihenfolge:
+// 0) changdiving.pages.dev -> denselben Pfad auf https://changdiving.com (301)
 // 1) Eigene 301 (EXACT, dann PREFIX) -> sofort redirect
 // 2) Pages laufen lassen (statische Dateien + _redirects)
 // 3) Wenn 404: 410 (EXACT, dann PREFIX, dann global außerhalb Sprachpfade)
@@ -1518,9 +1519,28 @@ function withDebug(res, tag) {
   return new Response(res.body, { status: res.status, headers: h });
 }
 
+const CANONICAL_ORIGIN = "https://changdiving.com";
+const PAGES_DEV_HOSTS = new Set(["changdiving.pages.dev"]);
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const { request } = context;
+
+  // Default Pages hostname is a second copy of the site. Send every path to
+  // the real domain before language detection or 410 handling runs.
+  if (PAGES_DEV_HOSTS.has(url.hostname.toLowerCase())) {
+    const headers = ensureSecurityHeaders(
+      new Headers({
+        Location: CANONICAL_ORIGIN + url.pathname + url.search,
+      })
+    );
+    const env =
+      typeof process !== "undefined" ? process.env?.NODE_ENV : "production";
+    if (env !== "production") {
+      headers.set("X-Debug", "301-pages-dev-host");
+    }
+    return new Response(null, { status: 301, headers });
+  }
 
   // --- 0) HTTP to HTTPS Redirect (Security: Force HTTPS) ---
   if (url.protocol === "http:") {
