@@ -1086,6 +1086,14 @@ const REDIRECTS_EXACT_RAW = [
   // sitemap-index.xml / sitemap-images.xml removed; 410 in FORCE_GONE_EXACT below
 
   // URLs ohne Sprachpräfix → English (erhalten 301 statt globalem 410)
+  // Hubs only. Exact, not a prefix, so /courses/open-water-diver stays 410
+  // until that slug has its own target.
+  ["/contact", "/en/contact/"],
+  ["/about-us", "/en/about/"],
+  ["/team", "/en/about/"],
+  ["/prices", "/en/prices/"],
+  ["/shop", "/en/prices/"],
+  ["/courses", "/en/courses/"],
   ["/privacy-policy/", "/en/privacy-policy/"],
   ["/privacy", "/en/privacy-policy/"],
   ["/terms-and-conditions/", "/en/terms-and-conditions/"],
