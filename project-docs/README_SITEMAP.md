@@ -25,12 +25,12 @@ Commit `sitemap.xml` when the URL set or dates should ship (only if the user ask
 
 | Path pattern | Priority | changefreq |
 | ------------ | -------- | ---------- |
-| Homepage `/` | 1.0 | weekly |
+| Language homes `/en/`, `/de/`, `/th/` | 1.0 | weekly |
 | `/courses/`, `/day-trips/` | 0.9 | monthly |
 | `/dive-sites/` | 0.8 | monthly |
 | `/posts/` | 0.7 | monthly |
 | Rest | 0.6 | monthly |
 
-Scans `en/`, `de/`, `th/`. Ignores `.git`, `node_modules`, asset folders (`img`, `js`, `fonts`, `docs`, …).
+Scans `en/`, `de/`, `th/`. Ignores `.git`, `node_modules`, asset folders (`img`, `js`, `fonts`, `docs`, …). Does not list `https://changdiving.com/` (the language chooser). The language homepages stay.
 
 Do **not** hand-edit lastmod for routine content edits — regenerate from Git.

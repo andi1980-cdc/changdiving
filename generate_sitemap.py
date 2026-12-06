@@ -111,11 +111,11 @@ def find_html_files():
     Returns a list of (file_path, url_path) tuples.
     """
     html_files = []
-    
-    # Add main index.html
-    if os.path.exists("index.html"):
-        html_files.append(("index.html", "/"))
-    
+
+    # Repo-root index.html is the language chooser at https://changdiving.com/.
+    # It is not a stable page, so it stays out of the sitemap. Language homes
+    # /en/, /de/ and /th/ are included below.
+
     # Scan language directories
     for lang_dir in INCLUDE_DIRS:
         if not os.path.exists(lang_dir):
