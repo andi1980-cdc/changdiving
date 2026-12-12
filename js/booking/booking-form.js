@@ -195,7 +195,22 @@
       otherOpt: "General booking enquiry",
       otherH1: "Booking enquiry – Chang Diving",
       funAddons: "Fun dive add-ons",
-      extraDive: "Extra dive (+800 THB / dive)",
+      extraDive:
+        "Optional third dive (+800 THB per person/day, subject to availability)",
+      extraDiveHint:
+        "Non-binding request only. It is not added to the advance price. If the dive takes place, pay 800 THB per person on the boat. On multi-day trips, availability is decided separately each diving day.",
+      extraDiveRequested: "Optional third dive requested",
+      extraDiveYes: "Yes",
+      extraDiveNo: "No",
+      extraDiveEmailNote:
+        "subject to availability, payable on the boat if conducted",
+      extraDiveMultiDay:
+        "On multi-day packages, a third dive may be available independently on each diving day and is not included in the advance price.",
+      advanceExcludes:
+        "Advance price is the package price above (two dives per day). The optional third dive is not included.",
+      nitroxThirdNote:
+        "Any additional Nitrox tank for the optional third dive is payable on the boat if conducted and is not included in the advance price.",
+      summaryExtra: " · 3rd dive request",
       nitrox: "Nitrox upgrade (+100 THB / tank)",
       sidemount: "Sidemount extra tanks",
       sidemountAir: "Air (+250 THB/tank)",
@@ -360,7 +375,22 @@
       otherOpt: "Allgemeine Buchungsanfrage",
       otherH1: "Buchungsanfrage – Chang Diving",
       funAddons: "Fun-Dive-Extras",
-      extraDive: "Extra-Tauchgang (+800 THB / TG)",
+      extraDive:
+        "Optionaler dritter Tauchgang (+800 THB pro Person/Tag, nach Verfügbarkeit)",
+      extraDiveHint:
+        "Unverbindliche Anfrage. Nicht im Vorauspreis enthalten. Bei Durchführung 800 THB pro Person auf dem Boot zahlen. Bei mehrtägigen Trips wird die Verfügbarkeit an jedem Tauchtag einzeln entschieden.",
+      extraDiveRequested: "Optionaler dritter Tauchgang gewünscht",
+      extraDiveYes: "Ja",
+      extraDiveNo: "Nein",
+      extraDiveEmailNote:
+        "nach Verfügbarkeit, bei Durchführung auf dem Boot zu bezahlen",
+      extraDiveMultiDay:
+        "Bei mehrtägigen Paketen kann ein dritter Tauchgang an jedem Tauchtag unabhängig verfügbar sein und ist nicht im Vorauspreis enthalten.",
+      advanceExcludes:
+        "Der Vorauspreis ist der oben genannte Paketpreis (zwei Tauchgänge pro Tag). Der optionale dritte Tauchgang ist nicht enthalten.",
+      nitroxThirdNote:
+        "Eine zusätzliche Nitrox-Flasche für den optionalen dritten Tauchgang wird bei Durchführung auf dem Boot bezahlt und ist nicht im Vorauspreis enthalten.",
+      summaryExtra: " · 3. TG angefragt",
       nitrox: "Nitrox (+100 THB / Flasche)",
       sidemount: "Sidemount Extra-Flaschen",
       sidemountAir: "Luft (+250 THB/Flasche)",
@@ -521,7 +551,22 @@
       otherOpt: "สอบถามการจองทั่วไป",
       otherH1: "สอบถามการจอง – Chang Diving",
       funAddons: "ตัวเลือกเพิ่ม Fun Dive",
-      extraDive: "ไดฟ์เพิ่ม (+800 บาท/ไดฟ์)",
+      extraDive:
+        "สนใจดำน้ำไดฟ์ที่ 3 เพิ่มเติม (+800 บาท/คน/วัน ขึ้นอยู่กับความพร้อมในการให้บริการ)",
+      extraDiveHint:
+        "เป็นความสนใจเท่านั้น ไม่รวมในราคาที่ชำระล่วงหน้า หากมีการดำน้ำจริง ชำระ 800 บาทต่อคนบนเรือ สำหรับทริปหลายวัน ความพร้อมให้บริการพิจารณาแยกในแต่ละวัน",
+      extraDiveRequested: "สนใจดำน้ำไดฟ์ที่ 3 เพิ่มเติม",
+      extraDiveYes: "ใช่",
+      extraDiveNo: "ไม่ใช่",
+      extraDiveEmailNote:
+        "ขึ้นอยู่กับความพร้อมในการให้บริการ และชำระเงินบนเรือเมื่อมีการดำน้ำจริง",
+      extraDiveMultiDay:
+        "สำหรับแพ็กเกจหลายวัน การดำน้ำไดฟ์ที่ 3 อาจมีให้บริการแยกในแต่ละวัน และไม่รวมในราคาที่ชำระล่วงหน้า",
+      advanceExcludes:
+        "ราคาที่ชำระล่วงหน้าคือราคาแพ็กเกจด้านบน (2 ไดฟ์ต่อวัน) ไม่รวมไดฟ์ที่ 3",
+      nitroxThirdNote:
+        "ถังไนทร็อกซ์เพิ่มสำหรับไดฟ์ที่ 3 ชำระบนเรือเมื่อมีการดำน้ำจริง และไม่รวมในราคาที่ชำระล่วงหน้า",
+      summaryExtra: " · สนใจไดฟ์ที่ 3",
       nitrox: "Nitrox (+100 บาท/ถัง)",
       sidemount: "Sidemount ถังเพิ่ม",
       sidemountAir: "อากาศ (+250 บาท/ถัง)",
@@ -1681,7 +1726,10 @@
       "</option>" +
       '<option value="Yes">' +
       t.yes +
-      "</option></select></div>" +
+      "</option></select>" +
+      '<p class="cdc-book__hint">' +
+      t.extraDiveHint +
+      "</p></div>" +
       '<div class="cdc-book__field"><label for="' +
       id +
       '-nitrox">' +
@@ -2335,7 +2383,7 @@
         var chunk = getProduct(key).shortLabel;
         if (opt.label) chunk += " · " + opt.label;
         if (key === "fun-dives") {
-          if (fieldVal(fs, "extraDive") === "Yes") chunk += " · +Extra";
+          if (fieldVal(fs, "extraDive") === "Yes") chunk += t.summaryExtra;
           if (fieldVal(fs, "nitrox") === "Yes") chunk += " · +Nitrox";
           var side = fieldVal(fs, "sidemount");
           if (side === "Air") chunk += " · +SM air";
@@ -2540,6 +2588,8 @@
       lines.push("—— " + t.person + " " + (i + 1) + " ——");
       lines.push("• " + t.productLbl + ": " + p.productLabel);
       lines.push("• " + t.package + ": " + p.optionLabel);
+      // Package price only. Optional third dives, and any Nitrox tank for
+      // those dives, stay out of the advance amount.
       if (p.optionPrice) lines.push("• " + t.price + ": " + p.optionPrice);
       lines.push("• " + t.name + ": " + p.name);
       lines.push("• " + t.dob + ": " + p.dob);
@@ -2588,13 +2638,31 @@
       }
       if (p.funAddons) {
         var a = p.funAddons;
+        var multiDay =
+          p.optionId === "4-dives" ||
+          p.optionId === "6-dives" ||
+          p.optionId === "8-dives" ||
+          p.optionId === "10-dives";
         lines.push(t.funAddons + ":");
         lines.push(
-          "• " + t.extraDive + ": " + (a.extraDive === "Yes" ? t.yes : t.no)
+          "• " +
+            t.extraDiveRequested +
+            ": " +
+            (a.extraDive === "Yes" ? t.extraDiveYes : t.extraDiveNo) +
+            " (" +
+            t.extraDiveEmailNote +
+            ")."
         );
-        lines.push(
-          "• " + t.nitrox + ": " + (a.nitrox === "Yes" ? t.yes : t.no)
-        );
+        if (a.extraDive === "Yes") {
+          lines.push("• " + t.advanceExcludes);
+          if (multiDay) lines.push("• " + t.extraDiveMultiDay);
+        }
+        var nitroxLine =
+          "• " + t.nitrox + ": " + (a.nitrox === "Yes" ? t.yes : t.no);
+        if (a.extraDive === "Yes" && a.nitrox === "Yes") {
+          nitroxLine += " " + t.nitroxThirdNote;
+        }
+        lines.push(nitroxLine);
         lines.push("• " + t.sidemount + ": " + formatSidemount(a.sidemount));
       }
       lines.push("");
