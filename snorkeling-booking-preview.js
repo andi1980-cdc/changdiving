@@ -1,6 +1,12 @@
-(() => {
-  // Keep the preview out of the customer booking flow.
-  if (!location.hostname.endsWith(".changdiving.pages.dev")) return;
+(async () => {
+  try {
+    const response = await fetch("/snorkeling-api", {
+      cache: "no-store", signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok || (await response.json()).code !== "ready") return;
+  } catch {
+    return;
+  }
 
   const bookingLink = document.querySelector("#book-snorkeling .cdc-book-cta__btn");
   if (!bookingLink || typeof HTMLDialogElement.prototype.showModal !== "function") return;
@@ -42,7 +48,7 @@
   form.title = label;
   dialog.append(form);
   document.body.append(dialog);
-  const url = new URL("/snorkeling-booking-preview", location.origin);
+  const url = new URL("/snorkeling-booking", location.origin);
   url.searchParams.set("lang", language);
   url.searchParams.set("embedded", "1");
 
