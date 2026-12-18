@@ -218,6 +218,7 @@ html[data-embedded] .dialog-body { flex: 1 1 auto; overflow-y: auto; }
         <p id="book-summary" aria-live="polite"></p>
         <p id="summary-date" hidden></p>
       </section>
+      <div id="book-turnstile"></div>
       <div id="book-status" class="cdc-book__status" role="status" aria-atomic="true" hidden></div>
       <div class="booking-actions">
               <button
@@ -255,7 +256,7 @@ html[data-embedded] .dialog-body { flex: 1 1 auto; overflow-y: auto; }
               </button>
             </div>
       <p class="cdc-book__hint send-note">Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.</p>
-      <div id="book-turnstile"></div>
+      <a id="book-whatsapp-continue" target="_top" hidden></a>
     </form>
   </div>
 </dialog>
@@ -3149,7 +3150,7 @@ function bookingModel(LANG) {
     return turnstileScript;
   }
 
-  async function verifyBooking(siteKey) {
+  async function verifyBooking(siteKey, timeoutMs) {
     var turnstile = await loadTurnstile();
     var container = $("book-turnstile");
     var widget;
@@ -3159,7 +3160,7 @@ function bookingModel(LANG) {
         function fail() {
           reject(new Error("verification"));
         }
-        timeout = setTimeout(fail, 120000);
+        timeout = setTimeout(fail, timeoutMs);
         widget = turnstile.render(container, {
           sitekey: siteKey,
           action: "booking_request",
@@ -3173,6 +3174,11 @@ function bookingModel(LANG) {
           retry: "never",
         });
         turnstile.execute(widget);
+        setTimeout(() => {
+          if (container.childElementCount && container.offsetHeight > 0) {
+            container.scrollIntoView({ block: "nearest" });
+          }
+        }, 250);
       });
     } finally {
       clearTimeout(timeout);
@@ -3207,6 +3213,20 @@ function bookingModel(LANG) {
 
   const apiPath = "/snorkeling-api";
   const actionIds = new Map();
+  const whatsAppFallback = {
+    en: ["Continue to WhatsApp", "You can still send your request through WhatsApp. We couldn’t assign a reference online."],
+    de: ["Weiter zu WhatsApp", "Du kannst deine Anfrage per WhatsApp senden. Online konnte keine Referenz vergeben werden."],
+    th: ["ไปยัง WhatsApp", "คุณยังส่งคำขอผ่าน WhatsApp ได้ ระบบไม่สามารถออกหมายเลขอ้างอิงออนไลน์ได้"],
+  }[LANG];
+
+  function setWhatsAppLink(payload, reference) {
+    const message = buildEmail(payload, "whatsapp", reference);
+    const link = $("book-whatsapp-continue");
+    link.href = whatsappHref(message.subject, message.body);
+    link.textContent = whatsAppFallback[0];
+    link.hidden = false;
+    return link;
+  }
   let lastReference = "";
 
   async function submitBooking(event, channel) {
@@ -3220,6 +3240,7 @@ function bookingModel(LANG) {
     }
     const emailButton = $("book-send");
     const whatsappButton = $("book-whatsapp");
+    $("book-whatsapp-continue").hidden = true;
     sending = true;
     emailButton.disabled = true;
     whatsappButton.disabled = true;
@@ -3233,7 +3254,7 @@ function bookingModel(LANG) {
       const configResponse = await fetch(apiPath, { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (!configResponse.ok) throw new Error("unavailable");
       const config = await configResponse.json();
-      form.set("token", await verifyBooking(config.siteKey));
+      form.set("token", await verifyBooking(config.siteKey, channel === "whatsapp" ? 20000 : 120000));
       requestStarted = true;
       const response = await fetch(apiPath, { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
       const result = await response.json();
@@ -3244,14 +3265,21 @@ function bookingModel(LANG) {
         throw new Error(result.code || "unavailable");
       }
       if (channel === "whatsapp") {
-        const message = buildEmail(payload, "whatsapp", result.reference);
-        window.top.location.assign(whatsappHref(message.subject, message.body));
+        const link = setWhatsAppLink(payload, result.reference);
+        clearStatus();
+        window.top.location.assign(link.href);
         return;
       }
       sent = true;
       showStatus("ok", t.web.sent + " " + result.reference);
     } catch (error) {
-      deliveryUncertain = deliveryUncertain || (channel === "email" && requestStarted);
+      if (channel === "whatsapp") {
+        setWhatsAppLink(payload, lastReference);
+        if (lastReference) clearStatus();
+        else showStatus("error", whatsAppFallback[1]);
+        return;
+      }
+      deliveryUncertain = deliveryUncertain || requestStarted;
       const code = Object.hasOwn(t.web, error.message) ? error.message : "unavailable";
       const message = deliveryUncertain ? t.web.pending + " " + lastReference : t.web[code];
       showStatus("error", message.replace(/ or LINE| oder LINE| หรือ LINE/g, ""));
@@ -3333,7 +3361,7 @@ function bookingModel(LANG) {
 
 document.addEventListener("click", (event) => {
   const link = event.target.closest("a");
-  if (link && !link.closest(".preview-languages") && link.getAttribute("href") !== "#main-content") event.preventDefault();
+  if (link && link.id !== "book-whatsapp-continue" && !link.closest(".preview-languages") && link.getAttribute("href") !== "#main-content") event.preventDefault();
 });
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "cdc-book-form") event.preventDefault();
