@@ -3135,14 +3135,13 @@ function bookingModel(LANG) {
           turnstileScript = undefined;
           reject(new Error("verification"));
         }
+        script.async = false;
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
         script.onerror = fail;
         script.onload = function () {
-          if (!window.turnstile) return fail();
-          window.turnstile.ready(function () {
-            clearTimeout(timeout);
-            resolve(window.turnstile);
-          });
+          if (!window.turnstile?.render) return fail();
+          clearTimeout(timeout);
+          resolve(window.turnstile);
         };
         document.head.appendChild(script);
       });
@@ -3246,7 +3245,7 @@ function bookingModel(LANG) {
       }
       if (channel === "whatsapp") {
         const message = buildEmail(payload, "whatsapp", result.reference);
-        window.location.assign(whatsappHref(message.subject, message.body));
+        window.top.location.assign(whatsappHref(message.subject, message.body));
         return;
       }
       sent = true;
