@@ -35,15 +35,16 @@ button:disabled { cursor: default; opacity: .55; }
 }
 .open-booking:hover, .booking-submit:hover:not(:disabled) { background: #064053; }
 .booking-dialog {
-  width: min(52rem, calc(100% - 2rem)); max-height: min(90dvh, 60rem);
+  width: min(52rem, calc(100% - 24px)); max-height: min(90vh, 60rem); max-height: min(90dvh, 60rem);
   margin: auto; padding: 0; border: 1px solid #dbe6e8; border-radius: 1rem;
-  background: #fff; color: #142b39; overflow: auto;
+  background: #fff; color: #142b39; overflow: hidden;
   box-shadow: 0 24px 90px #08212c45; overscroll-behavior: contain;
 }
 .booking-dialog::backdrop { background: #0c2434a3; }
+.booking-dialog[open] { display: flex; flex-direction: column; }
 html:has(.booking-dialog[open]) { overflow: hidden; }
 .dialog-header {
-  position: sticky; z-index: 2; top: 0; display: flex; gap: 1rem; align-items: center;
+  flex: none; display: flex; gap: .75rem; align-items: center;
   justify-content: space-between; padding: 1rem clamp(1rem, 4vw, 2rem);
   background: #fff; border-bottom: 1px solid #e3ebee;
 }
@@ -54,7 +55,10 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
   background: #f6f9fa; font-size: 1.45rem; line-height: 1;
 }
 .dialog-close:hover { background: #e7eff2; }
-.dialog-body { padding: 1.1rem clamp(1rem, 4vw, 2rem) 2rem; }
+.dialog-body {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 1.1rem clamp(1rem, 4vw, 2rem) 2rem;
+}
 .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin-bottom: 1.1rem; }
 .demo-controls label { font-weight: 650; }
 .demo-controls button { min-height: 44px; padding: .5rem .75rem; border: 1px solid #bed3db; border-radius: .55rem; color: #124153; background: #fff; }
@@ -66,10 +70,12 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .cdc-book__field { display: grid; align-content: start; gap: .3rem; min-width: 0; }
 .cdc-book__field > label { font-size: .88rem; font-weight: 630; }
 .cdc-book__field input:not([type=checkbox]), select, textarea {
-  width: 100%; min-width: 0; min-height: 44px; padding: .48rem .62rem;
+  width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: .48rem .62rem;
   border: 1px solid #b8cdd6; border-radius: .55rem; color: #142b39; background: #fff;
 }
 .demo-controls select { width: auto; }
+.cdc-book__field input[type="date"] { display: block; -webkit-appearance: none; appearance: none; }
+.cdc-book__field input[type="date"]::-webkit-date-and-time-value { min-width: 0; text-align: start; }
 .cdc-book__field input[type=file] { font-size: .81rem; }
 .cdc-book__field textarea { resize: vertical; min-height: 68px; }
 .cdc-book__person {
@@ -107,12 +113,10 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .send-note { margin-top: .7rem; text-align: center; }
 .cdc-book__hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 560px) {
-  .booking-dialog {
-    width: calc(100% - 1.5rem);
-    max-width: calc(100% - 1.5rem);
-    max-height: 82dvh;
-    border-radius: .9rem;
-  }
+  .booking-dialog { border-radius: .9rem; }
+  .cdc-book__field input:not([type=checkbox]),
+  .cdc-book__field select,
+  .cdc-book__field textarea { font-size: max(16px, 1rem); }
   .booking-dialog::backdrop { background: rgb(12 36 52 / 34%); }
   .dialog-body { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   .cdc-book__grid, .booking-actions { grid-template-columns: minmax(0, 1fr); }
@@ -126,23 +130,20 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .preview-languages a { color:inherit; font-weight:700; text-decoration:none; padding:.35rem; }
 .preview-languages [aria-current="page"] { text-decoration:underline; }
 
-html[data-embedded] body { margin: 0; }
+html[data-embedded], html[data-embedded] body { height: 100%; overflow: hidden; }
 html[data-embedded] .site-top,
 html[data-embedded] .activity { display: none; }
 html[data-embedded] .booking-dialog {
-  display: flex;
-  flex-direction: column;
   position: static;
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: 100%;
   max-height: none;
   margin: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
-html[data-embedded] .dialog-body { flex: 1 1 auto; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -262,7 +263,7 @@ html[data-embedded] .dialog-body { flex: 1 1 auto; overflow-y: auto; }
 </dialog>
 <script>
 
-const previewCopy = {"en": ["Snorkeling in Koh Chang", "Choose your date and tell us who’s coming.", "Book Now", "Snorkeling booking request", "Close booking form", "Fill in example details", "Test preview. Requests are simulated.", "Date and group size", "Preferred trip date", "Number of people", "person", "people", "Participants", "Choose the activity and package for each person.", "Booking contact", "Phone number", "Hotel name", "Anything else?", "Your request", "Book now by email", "Book now by WhatsApp", "We’ll check availability and confirm your booking personally.", "Example incoming request", "Preview", "WhatsApp would open with your prepared request."], "de": ["Schnorcheln auf Koh Chang", "Wähle deinen Termin und gib an, wer mitkommt.", "Jetzt buchen", "Buchungsanfrage fürs Schnorcheln", "Buchungsfenster schließen", "Beispieldaten eintragen", "Testvorschau. Der Versand wird simuliert.", "Termin und Gruppengröße", "Gewünschtes Tourdatum", "Anzahl Personen", "Person", "Personen", "Teilnehmende", "Wähle für jede Person die Aktivität und das passende Paket.", "Buchungskontakt", "Telefonnummer", "Hotelname", "Noch etwas?", "Deine Anfrage", "Per E-Mail anfragen", "Per WhatsApp anfragen", "Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.", "Beispiel für eine eingehende Anfrage", "Vorschau", "WhatsApp würde sich mit deiner vorbereiteten Anfrage öffnen."], "th": ["ดำน้ำตื้นที่เกาะช้าง", "เลือกวันเดินทางและกรอกข้อมูลผู้ร่วมทริป", "จองเลย", "ส่งคำขอจองทริปดำน้ำตื้น", "ปิดแบบฟอร์มจอง", "กรอกข้อมูลตัวอย่าง", "โหมดทดสอบ ระบบจะจำลองการส่งคำขอ", "วันเดินทางและจำนวนผู้ร่วมทริป", "วันที่ต้องการเดินทาง", "จำนวนผู้ร่วมทริป", "คน", "คน", "ผู้ร่วมทริป", "เลือกกิจกรรมและแพ็กเกจของแต่ละคน", "ข้อมูลติดต่อสำหรับการจอง", "เบอร์โทรศัพท์", "ชื่อโรงแรม", "ข้อมูลเพิ่มเติม", "คำขอจองของคุณ", "จองทางอีเมล", "จองทาง WhatsApp", "เราจะตรวจสอบที่ว่างและติดต่อกลับเพื่อยืนยันการจอง", "ตัวอย่างคำขอที่ได้รับ", "ตัวอย่าง", "WhatsApp จะเปิดพร้อมข้อความคำขอจองที่เตรียมไว้"]};
+const previewCopy = {"en": ["Snorkeling in Koh Chang", "Choose your date and tell us who’s coming.", "Book Now", "Snorkeling booking request", "Close booking form", "Fill in example details", "Test preview. Requests are simulated.", "Date and group size", "Preferred trip date", "Number of people", "person", "people", "Participants", "Choose the activity and package for each person.", "Booking contact", "Phone number", "Hotel name", "Anything else?", "Your request", "Book now by email", "Book now by WhatsApp", "We’ll check availability and confirm your booking personally.", "Example incoming request", "Preview", "WhatsApp would open with your prepared request."], "de": ["Schnorcheln auf Koh Chang", "Wähle deinen Termin und gib an, wer mitkommt.", "Jetzt buchen", "Buchungsanfrage fürs Schnorcheln", "Buchungsfenster schließen", "Beispieldaten eintragen", "Testvorschau. Der Versand wird simuliert.", "Termin und Gruppengröße", "Gewünschtes Tourdatum", "Anzahl Personen", "Person", "Personen", "Teilnehmende", "Wähle für jede Person die Aktivität und das passende Paket.", "Buchungskontakt", "Telefonnummer", "Hotelname", "Noch etwas?", "Deine Anfrage", "Per E-Mail anfragen", "Per WhatsApp anfragen", "Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.", "Beispiel für eine eingehende Anfrage", "Vorschau", "WhatsApp würde sich mit deiner vorbereiteten Anfrage öffnen."], "th": ["ดำน้ำตื้นที่เกาะช้าง", "เลือกวันเดินทางและกรอกข้อมูลผู้ร่วมทริป", "จองเลย", "ส่งคำขอจองทริปดำน้ำตื้น", "ปิดแบบฟอร์มจอง", "กรอกข้อมูลตัวอย่าง", "โหมดทดสอบ ระบบจะจำลองการส่งคำขอ", "วันเดินทางและจำนวนผู้ร่วมทริป", "วันที่ต้องการเดินทาง", "จำนวนผู้ร่วมทริป", "คน", "คน", "ผู้เข้าร่วม", "เลือกกิจกรรมและแพ็กเกจของแต่ละคน", "ข้อมูลติดต่อสำหรับการจอง", "เบอร์โทรศัพท์", "ชื่อโรงแรม", "ข้อมูลเพิ่มเติม", "คำขอจองของคุณ", "จองทางอีเมล", "จองทาง WhatsApp", "เราจะตรวจสอบที่ว่างและติดต่อกลับเพื่อยืนยันการจอง", "ตัวอย่างคำขอที่ได้รับ", "ตัวอย่าง", "WhatsApp จะเปิดพร้อมข้อความคำขอจองที่เตรียมไว้"]};
 const requestedLanguage = new URLSearchParams(location.search).get("lang");
 const previewLanguage = Object.hasOwn(previewCopy, requestedLanguage) ? requestedLanguage : "en";
 const previewText = previewCopy[previewLanguage];
@@ -280,6 +281,22 @@ document.querySelectorAll("#book-people-count option").forEach((option) => {
   option.textContent = option.value + " " + previewText[option.value === "1" ? 10 : 11];
 });
 document.querySelector('.preview-languages a[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
+
+const tripDateFormatter = new Intl.DateTimeFormat("en", {
+  timeZone: "Asia/Bangkok",
+  calendar: "gregory",
+  numberingSystem: "latn",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function todayInBangkok() {
+  const parts = Object.fromEntries(
+    tripDateFormatter.formatToParts().map(({ type, value }) => [type, value])
+  );
+  return parts.year + "-" + parts.month + "-" + parts.day;
+}
 
 const MAX_PEOPLE = 4;
 const MAX_CERT_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -446,6 +463,7 @@ const GOPRO_PACKAGES = [
       subjectLbl: "Subject",
       errSpam: "Spam check failed.",
       errDate: "Please choose a preferred date.",
+      errPastDate: "Choose today or a future date in Thailand.",
       errPhone: "Please enter a phone number.",
       errName: "Please enter the name for diver ",
       errDob: "Please enter the date of birth for diver ",
@@ -637,6 +655,7 @@ const GOPRO_PACKAGES = [
       subjectLbl: "Betreff",
       errSpam: "Spam-Prüfung fehlgeschlagen.",
       errDate: "Bitte gewünschtes Datum wählen.",
+      errPastDate: "Wähle das heutige Datum oder einen späteren Termin in Thailand.",
       errPhone: "Bitte Telefonnummer eingeben.",
       errName: "Bitte Name für Taucher ",
       errDob: "Bitte Geburtsdatum für Taucher ",
@@ -825,6 +844,7 @@ const GOPRO_PACKAGES = [
       subjectLbl: "หัวข้อ",
       errSpam: "การตรวจสอบสแปมล้มเหลว",
       errDate: "กรุณาเลือกวันที่ต้องการ",
+      errPastDate: "กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไปตามเวลาในประเทศไทย",
       errPhone: "กรุณากรอกเบอร์โทร",
       errName: "กรุณากรอกชื่อของนักดำน้ำคนที่ ",
       errDob: "กรุณากรอกวันเกิดของนักดำน้ำคนที่ ",
@@ -2062,6 +2082,7 @@ function bookingModel(LANG) {
   function validate(payload) {
     if (payload.website) return t.errSpam;
     if (!payload.startDate) return t.errDate;
+    if (payload.startDate < todayInBangkok()) return t.errPastDate;
     if (!payload.phone) return t.errPhone;
     var emails = Object.create(null);
     for (var i = 0; i < payload.people.length; i++) {
@@ -2889,8 +2910,6 @@ function bookingModel(LANG) {
     people.forEach(function (fs) {
       if (!isSnorkelKey(fieldVal(fs, "productKey"))) anyDiver = true;
     });
-    var section = $("book-people-heading");
-    if (section) section.textContent = "Teilnehmende";
     var intro = $("book-people-intro");
     if (intro) {
       intro.innerHTML = isGroup ? t.diversIntroGroup : t.diversIntro;
@@ -3232,6 +3251,7 @@ function bookingModel(LANG) {
   async function submitBooking(event, channel) {
     event.preventDefault();
     if (sending || sent) return;
+    refreshTripDateMinimum();
     const payload = collectPayload();
     const invalid = validate(payload);
     if (invalid) return showStatus("error", invalid);
@@ -3378,6 +3398,14 @@ const showBooking = document.getElementById("open-booking");
 const closeBooking = document.getElementById("close-booking");
 const dateInput = document.getElementById("book-date");
 const summaryDate = document.getElementById("summary-date");
+function refreshTripDateMinimum() {
+  dateInput.min = todayInBangkok();
+}
+
+refreshTripDateMinimum();
+dateInput.addEventListener("focus", refreshTripDateMinimum);
+window.addEventListener("focus", refreshTripDateMinimum);
+
 function updateSummaryDate() {
   const date = dateInput.value;
   summaryDate.hidden = !date;
@@ -3386,7 +3414,10 @@ function updateSummaryDate() {
       .format(new Date(date + "T12:00:00"));
   }
 }
-showBooking.addEventListener("click", () => bookingDialog.showModal());
+showBooking.addEventListener("click", () => {
+  refreshTripDateMinimum();
+  bookingDialog.showModal();
+});
 const embedded = window.parent !== window && new URLSearchParams(location.search).get("embedded") === "1";
 if (embedded) {
   document.documentElement.dataset.embedded = "";
@@ -3397,9 +3428,9 @@ if (embedded) {
     if (event.key === "Escape") closeEmbedded();
   });
   window.parent.postMessage({ type: "cdc-snorkeling-ready" }, location.origin);
+} else {
+  closeBooking.addEventListener("click", () => bookingDialog.close());
 }
-
-closeBooking.addEventListener("click", () => bookingDialog.close());
 bookingDialog.addEventListener("close", () => showBooking.focus());
 dateInput.addEventListener("change", updateSummaryDate);
 

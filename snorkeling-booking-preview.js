@@ -22,9 +22,15 @@
 
   const style = document.createElement("style");
   style.textContent = `
+    html:has(.snorkeling-booking-dialog[open]) { overflow: hidden; }
     .snorkeling-booking-dialog {
-      width: min(960px, calc(100vw - 2rem));
-      height: min(86dvh, 900px);
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      box-sizing: border-box;
+      width: min(960px, calc(100% - 24px));
+      height: min(90vh, 900px);
+      height: min(90dvh, 900px);
       max-width: none;
       max-height: none;
       padding: 0;
@@ -35,9 +41,6 @@
     }
     .snorkeling-booking-dialog::backdrop { background: rgb(12 36 52 / 34%); }
     .snorkeling-booking-dialog iframe { display: block; width: 100%; height: 100%; border: 0; }
-    @media (max-width: 640px) {
-      .snorkeling-booking-dialog { width: calc(100vw - 1.5rem); height: 82dvh; }
-    }
   `;
   document.head.append(style);
 
