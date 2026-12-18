@@ -110,6 +110,7 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .booking-submit svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .booking-submit.whatsapp { background: #f1faf4; color: #155b3d; border-color: #91bda6; }
 .booking-submit.whatsapp:hover { background: #e1f2e8; }
+#book-whatsapp-continue { margin-top: .75rem; text-decoration: none; }
 .send-note { margin-top: .7rem; text-align: center; }
 .cdc-book__hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 560px) {
@@ -257,7 +258,7 @@ html[data-embedded] .booking-dialog {
               </button>
             </div>
       <p class="cdc-book__hint send-note">Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.</p>
-      <a id="book-whatsapp-continue" target="_top" hidden></a>
+      <a id="book-whatsapp-continue" class="booking-submit whatsapp" target="_blank" rel="noopener noreferrer" hidden></a>
     </form>
   </div>
 </dialog>
@@ -280,7 +281,9 @@ previewSelectors.forEach((selector, index) => {
 document.querySelectorAll("#book-people-count option").forEach((option) => {
   option.textContent = option.value + " " + previewText[option.value === "1" ? 10 : 11];
 });
-document.querySelector('.preview-languages a[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
+const languageNavigation = document.querySelector(".preview-languages");
+languageNavigation.setAttribute("aria-label", { en: "Language", de: "Sprache", th: "ภาษา" }[previewLanguage]);
+languageNavigation.querySelector('[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
 
 const tripDateFormatter = new Intl.DateTimeFormat("en", {
   timeZone: "Asia/Bangkok",
@@ -301,20 +304,8 @@ function todayInBangkok() {
 const MAX_PEOPLE = 4;
 const MAX_CERT_PHOTO_BYTES = 2 * 1024 * 1024;
 
-const INSURANCE_PACKAGES = [
-  "1 Day Coverage – 20 USD",
-  "2 Days Coverage – 30 USD",
-  "5 Days Coverage – 40 USD",
-  "10 Days Coverage – 50 USD",
-  "30 Days Coverage – 60 USD",
-];
-const GOPRO_PACKAGES = [
-  "1 Day – 700 THB",
-  "2 Days – 1,400 THB",
-  "3 Days – 2,100 THB",
-  "4 Days – 2,800 THB",
-  "5 Days – 3,500 THB",
-];
+const INSURANCE_PACKAGES = [[1, 20], [2, 30], [5, 40], [10, 50], [30, 60]];
+const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
 
   /** Always English — staff copy into shared booking calendar. */
   var CHANNEL_LABEL = {
@@ -400,6 +391,11 @@ const GOPRO_PACKAGES = [
       yes: "Yes",
       no: "No",
       equipHead: "Dive equipment",
+      rentalGearHint: "Choose your rental equipment sizes. Rental equipment is included.",
+      equipmentPreference: "Equipment preference",
+      rentalEquipment: "Rental equipment (included)",
+      bringOwnEquipment: "Bring your own equipment (−5%)",
+      extrasHeading: "Extras and insurance",
       equipHint:
         '<strong style="color:#c62828">Full scuba equipment</strong> is included in the price — <strong style="color:#c62828">no extra rental fee</strong>. Please pick your sizes below so we can prepare the right gear. Tick only the items you need us to provide.',
       bcd: "BCD – size",
@@ -592,6 +588,11 @@ const GOPRO_PACKAGES = [
       yes: "Ja",
       no: "Nein",
       equipHead: "Tauchausrüstung",
+      rentalGearHint: "Wähle die Größen für deine Leihausrüstung. Die Ausrüstung ist im Preis enthalten.",
+      equipmentPreference: "Ausrüstung mitbringen",
+      rentalEquipment: "Leihausrüstung (inklusive)",
+      bringOwnEquipment: "Eigene Ausrüstung (−5 %)",
+      extrasHeading: "Extras und Versicherung",
       equipHint:
         '<strong style="color:#c62828">Die komplette Tauchausrüstung</strong> ist im Preis enthalten — <strong style="color:#c62828">keine zusätzlichen Mietkosten</strong>. Bitte Größen wählen, damit wir die passende Ausrüstung vorbereiten können. Nur ankreuzen, was wir bereitstellen sollen.',
       bcd: "BCD – Größe",
@@ -783,6 +784,11 @@ const GOPRO_PACKAGES = [
       yes: "ใช่",
       no: "ไม่",
       equipHead: "อุปกรณ์ดำน้ำ",
+      rentalGearHint: "เลือกไซซ์อุปกรณ์เช่า ค่าเช่ารวมอยู่ในราคาแล้ว",
+      equipmentPreference: "อุปกรณ์ที่ต้องการใช้",
+      rentalEquipment: "ใช้อุปกรณ์เช่า (รวมในราคา)",
+      bringOwnEquipment: "นำอุปกรณ์มาเอง (ลด 5%)",
+      extrasHeading: "บริการเสริมและประกัน",
       equipHint:
         '<strong style="color:#c62828">อุปกรณ์ดำน้ำครบชุด</strong>รวมอยู่ในราคาแล้ว — <strong style="color:#c62828">ไม่มีค่าเช่าเพิ่มเติม</strong> กรุณาเลือกไซซ์ด้านล่าง เพื่อให้เราเตรียมอุปกรณ์ที่เหมาะสม ติ๊กเฉพาะรายการที่ต้องการให้เราจัดเตรียมให้',
       bcd: "BCD – ไซส์",
@@ -923,17 +929,29 @@ function bookingModel(LANG) {
         options: [
           {
             id: "sdi-elearning",
-            label: "SDI eLearning Students",
+            label: {
+              en: "SDI eLearning Students",
+              de: "SDI-Kurs mit eLearning",
+              th: "หลักสูตร SDI พร้อม eLearning",
+            }[LANG],
             price: price("14,490 THB", "14.490 THB", "14,490 บาท"),
           },
           {
             id: "padi-basic",
-            label: "PADI Basic Students",
+            label: {
+              en: "PADI Basic Students",
+              de: "PADI-Grundkurs",
+              th: "หลักสูตรพื้นฐาน PADI",
+            }[LANG],
             price: price("14,990 THB", "14.990 THB", "14,990 บาท"),
           },
           {
             id: "padi-elearning",
-            label: "PADI eLearning Students",
+            label: {
+              en: "PADI eLearning Students",
+              de: "PADI-Kurs mit eLearning",
+              th: "หลักสูตร PADI พร้อม eLearning",
+            }[LANG],
             price: price("16,490 THB", "16.490 THB", "16,490 บาท"),
           },
           {
@@ -1562,7 +1580,7 @@ function bookingModel(LANG) {
               LANG === "de"
                 ? "Rec Paket B (nur Kurs)"
                 : LANG === "th"
-                  ? "Rec Package B (course only)"
+                  ? "แพ็กเกจ Rec B (เฉพาะหลักสูตร)"
                   : "Rec Package B (course only)",
             price: price("18,990 THB", "18.990 THB", "18,990 บาท"),
           },
@@ -1572,7 +1590,7 @@ function bookingModel(LANG) {
               LANG === "de"
                 ? "Rec Paket A (erweitert)"
                 : LANG === "th"
-                  ? "Rec Package A (extended)"
+                  ? "แพ็กเกจ Rec A (แบบขยาย)"
                   : "Rec Package A (extended)",
             price: price("20,990 THB", "20.990 THB", "20,990 บาท"),
           },
@@ -1582,7 +1600,7 @@ function bookingModel(LANG) {
               LANG === "de"
                 ? "Tech Paket B (nur Kurs)"
                 : LANG === "th"
-                  ? "Tech Package B (course only)"
+                  ? "แพ็กเกจ Tech B (เฉพาะหลักสูตร)"
                   : "Tech Package B (course only)",
             price: price("24,990 THB", "24.990 THB", "24,990 บาท"),
           },
@@ -1592,7 +1610,7 @@ function bookingModel(LANG) {
               LANG === "de"
                 ? "Tech Paket A (erweitert)"
                 : LANG === "th"
-                  ? "Tech Package A (extended)"
+                  ? "แพ็กเกจ Tech A (แบบขยาย)"
                   : "Tech Package A (extended)",
             price: price("34,990 THB", "34.990 THB", "34,990 บาท"),
           },
@@ -2379,6 +2397,24 @@ function bookingModel(LANG) {
     );
   }
 
+  function packageOptions(packages, insurance) {
+    return packages.map(([days, amount]) => {
+      const englishDays = days === 1 ? "1 Day" : days + " Days";
+      const price = amount.toLocaleString("en-US") + (insurance ? " USD" : " THB");
+      // Keep the value used by the booking API and staff messages.
+      const value = englishDays + (insurance ? " Coverage" : "") + " – " + price;
+      const formattedAmount = amount.toLocaleString(LANG);
+      const label = {
+        en: value,
+        de: days + (days === 1 ? " Tag" : " Tage") + (insurance ? " Versicherungsschutz" : "") +
+          " – " + formattedAmount + (insurance ? " USD" : " THB"),
+        th: (insurance ? "คุ้มครอง " : "") + days + " วัน – " +
+          formattedAmount + (insurance ? " ดอลลาร์สหรัฐ" : " บาท"),
+      }[LANG];
+      return '<option value="' + value + '">' + label + '</option>';
+    }).join("");
+  }
+
   function personBodyDiver(id, includeFunAddons, includeGopro) {
     return (
       '<div class="cdc-book__grid cdc-book__grid--2">' +
@@ -2502,8 +2538,8 @@ function bookingModel(LANG) {
       id +
       '-allergies" name="allergies" type="text" maxlength="500" /></div>' +
       "</div>" +
-      '<details class="booking-details"><summary>Ausrüstung</summary>' +
-      '<p class="cdc-book__hint">Größen für Leihausrüstung auswählen. Sie ist im Preis enthalten.</p>' +
+      '<details class="booking-details"><summary>' + t.equipHead + '</summary>' +
+      '<p class="cdc-book__hint">' + t.rentalGearHint + '</p>' +
       '<div class="cdc-book__grid cdc-book__equip-list">' +
       '<div class="cdc-book__field"><label for="' +
       id +
@@ -2552,12 +2588,12 @@ function bookingModel(LANG) {
       "<span>" +
       t.regulator +
       "</span></label></div>" +
-      '<div class="cdc-book__field"><label for="' + id + '-own">Ausrüstung mitbringen</label>' +
+      '<div class="cdc-book__field"><label for="' + id + '-own">' + t.equipmentPreference + '</label>' +
       '<select id="' + id + '-own" name="ownEquipment">' +
-      '<option value="No">Leihausrüstung (inklusive)</option>' +
-      '<option value="Yes">Eigene Ausrüstung (−5 %)</option>' +
+      '<option value="No">' + t.rentalEquipment + '</option>' +
+      '<option value="Yes">' + t.bringOwnEquipment + '</option>' +
       '</select></div></div></details>' +
-      '<details class="booking-details"><summary>Extras und Versicherung</summary>' +
+      '<details class="booking-details"><summary>' + t.extrasHeading + '</summary>' +
       '<div class="cdc-book__grid">' +
       '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
       '<input id="' +
@@ -2581,9 +2617,7 @@ function bookingModel(LANG) {
       '<option value="">' +
       t.selectPkg +
       "</option>" +
-      INSURANCE_PACKAGES.map(function (label) {
-        return '<option value="' + label + '">' + label + "</option>";
-      }).join("") +
+      packageOptions(INSURANCE_PACKAGES, true) +
       "</select></div>" +
       (includeGopro
         ? '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
@@ -2608,9 +2642,7 @@ function bookingModel(LANG) {
           '<option value="">' +
           t.selectDays +
           "</option>" +
-          GOPRO_PACKAGES.map(function (label) {
-        return '<option value="' + label + '">' + label + "</option>";
-      }).join("") +
+          packageOptions(GOPRO_PACKAGES, false) +
           "</select></div>"
         : "") +
       "</div>" +
@@ -2973,7 +3005,6 @@ function bookingModel(LANG) {
     var info = getProduct(firstKey);
     var productTitle = $("book-product-title");
     if (productTitle) productTitle.textContent = info.h1;
-    document.title = "Chang Diving · Buchungstest";
 
     syncBreadcrumb();
     syncPeopleUi();
@@ -3133,14 +3164,6 @@ function bookingModel(LANG) {
     box.scrollIntoView({ block: "nearest" });
   }
 
-  function clearStatus() {
-    var box = $("book-status");
-    if (!box) return;
-    box.hidden = true;
-    box.innerHTML = "";
-
-  }
-
   var turnstileScript;
 
   function loadTurnstile() {
@@ -3232,19 +3255,31 @@ function bookingModel(LANG) {
 
   const apiPath = "/snorkeling-api";
   const actionIds = new Map();
-  const whatsAppFallback = {
-    en: ["Continue to WhatsApp", "You can still send your request through WhatsApp. We couldn’t assign a reference online."],
-    de: ["Weiter zu WhatsApp", "Du kannst deine Anfrage per WhatsApp senden. Online konnte keine Referenz vergeben werden."],
-    th: ["ไปยัง WhatsApp", "คุณยังส่งคำขอผ่าน WhatsApp ได้ ระบบไม่สามารถออกหมายเลขอ้างอิงออนไลน์ได้"],
+  const whatsAppCopy = {
+    en: {
+      open: "Open WhatsApp in a new tab",
+      ready: "Your message is ready. Open WhatsApp to send it.",
+      unavailable: "You can still send your request through WhatsApp. We couldn’t assign a reference online.",
+    },
+    de: {
+      open: "WhatsApp in neuem Tab öffnen",
+      ready: "Deine Nachricht ist vorbereitet. Öffne WhatsApp, um sie zu senden.",
+      unavailable: "Du kannst deine Anfrage per WhatsApp senden. Online konnte keine Referenz vergeben werden.",
+    },
+    th: {
+      open: "เปิด WhatsApp ในแท็บใหม่",
+      ready: "เตรียมข้อความเรียบร้อยแล้ว เปิด WhatsApp เพื่อส่งคำขอของคุณ",
+      unavailable: "คุณยังส่งคำขอผ่าน WhatsApp ได้ ระบบไม่สามารถออกหมายเลขอ้างอิงออนไลน์ได้",
+    },
   }[LANG];
 
   function setWhatsAppLink(payload, reference) {
     const message = buildEmail(payload, "whatsapp", reference);
     const link = $("book-whatsapp-continue");
     link.href = whatsappHref(message.subject, message.body);
-    link.textContent = whatsAppFallback[0];
+    link.textContent = whatsAppCopy.open;
     link.hidden = false;
-    return link;
+    link.focus();
   }
   let lastReference = "";
 
@@ -3267,6 +3302,7 @@ function bookingModel(LANG) {
     showStatus("pending", t.web.sending);
 
     let requestStarted = false;
+    let reference = "";
     try {
       const id = actionIds.get(channel) || crypto.randomUUID();
       actionIds.set(channel, id);
@@ -3278,25 +3314,24 @@ function bookingModel(LANG) {
       requestStarted = true;
       const response = await fetch(apiPath, { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
       const result = await response.json();
-      if (result.reference) lastReference = result.reference;
+      reference = result.reference || "";
+      if (channel === "email" && reference) lastReference = reference;
       if (result.code === "pending") throw new Error("pending");
       if (!response.ok || result.code !== "sent" || result.id !== id || !result.reference) {
         requestStarted = false;
         throw new Error(result.code || "unavailable");
       }
       if (channel === "whatsapp") {
-        const link = setWhatsAppLink(payload, result.reference);
-        clearStatus();
-        window.top.location.assign(link.href);
+        showStatus("ok", whatsAppCopy.ready);
+        setWhatsAppLink(payload, reference);
         return;
       }
       sent = true;
       showStatus("ok", t.web.sent + " " + result.reference);
     } catch (error) {
       if (channel === "whatsapp") {
-        setWhatsAppLink(payload, lastReference);
-        if (lastReference) clearStatus();
-        else showStatus("error", whatsAppFallback[1]);
+        showStatus(reference ? "ok" : "error", reference ? whatsAppCopy.ready : whatsAppCopy.unavailable);
+        setWhatsAppLink(payload, reference);
         return;
       }
       deliveryUncertain = deliveryUncertain || requestStarted;
