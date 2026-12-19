@@ -1,4 +1,22 @@
 (async () => {
+  const path = location.pathname.replace(/\/+$/, "") + "/";
+  const pages = {
+    "/en/day-trips/snorkeling/": { product: "", option: "", cta: "#book-snorkeling .cdc-book-cta__btn" },
+    "/de/day-trips/snorkeling/": { product: "", option: "", cta: "#book-snorkeling .cdc-book-cta__btn" },
+    "/th/day-trips/snorkeling/": { product: "", option: "", cta: "#book-snorkeling .cdc-book-cta__btn" },
+    "/en/day-trips/fun-dives/": { product: "fun-dives", option: "2-dives", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/de/day-trips/fun-dives/": { product: "fun-dives", option: "2-dives", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/th/day-trips/fun-dives/": { product: "fun-dives", option: "2-dives", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/en/day-trips/try-dive/": { product: "try-dive", option: "try", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/de/day-trips/try-dive/": { product: "try-dive", option: "try", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/th/day-trips/try-dive/": { product: "try-dive", option: "try", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/en/day-trips/scuba-review/": { product: "scuba-review", option: "cdc-fresh-up", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/de/day-trips/scuba-review/": { product: "scuba-review", option: "cdc-fresh-up", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+    "/th/day-trips/scuba-review/": { product: "scuba-review", option: "cdc-fresh-up", cta: ".cdc-book-cta .cdc-book-cta__btn" },
+  };
+  const page = pages[path];
+  if (!page) return;
+
   try {
     const response = await fetch("/snorkeling-api", {
       cache: "no-store", signal: AbortSignal.timeout(5000),
@@ -8,16 +26,33 @@
     return;
   }
 
-  const bookingLink = document.querySelector("#book-snorkeling .cdc-book-cta__btn");
-  if (!bookingLink || typeof HTMLDialogElement.prototype.showModal !== "function") return;
+  const bookingLinks = [...document.querySelectorAll(page.cta)];
+  if (!bookingLinks.length || typeof HTMLDialogElement.prototype.showModal !== "function") return;
 
   const language = document.documentElement.lang.slice(0, 2);
   const labels = {
-    en: "Snorkeling booking request",
-    de: "Buchungsanfrage fürs Schnorcheln",
-    th: "ส่งคำขอจองทริปดำน้ำตื้น",
+    "": {
+      en: "Snorkeling booking request",
+      de: "Buchungsanfrage fürs Schnorcheln",
+      th: "ส่งคำขอจองทริปดำน้ำตื้น",
+    },
+    "fun-dives": {
+      en: "Fun dive booking request",
+      de: "Buchungsanfrage für Fun Dives",
+      th: "ส่งคำขอจองฟันไดฟ์",
+    },
+    "try-dive": {
+      en: "Try Dive booking request",
+      de: "Buchungsanfrage für Try Dive",
+      th: "ส่งคำขอจองลองดำน้ำ",
+    },
+    "scuba-review": {
+      en: "Scuba Review booking request",
+      de: "Buchungsanfrage für Scuba Review",
+      th: "ส่งคำขอจอง Scuba Review",
+    },
   };
-  const label = labels[language];
+  const label = labels[page.product]?.[language];
   if (!label) return;
 
   const style = document.createElement("style");
@@ -54,13 +89,20 @@
   const url = new URL("/snorkeling-booking", location.origin);
   url.searchParams.set("lang", language);
   url.searchParams.set("embedded", "1");
+  if (page.product) {
+    url.searchParams.set("product", page.product);
+    url.searchParams.set("option", page.option);
+  }
 
-  bookingLink.querySelectorAll(".cdc-book-cta__chip--line, .cdc-book-cta__sub")
-    .forEach((item) => item.remove());
-  bookingLink.setAttribute("aria-haspopup", "dialog");
+  bookingLinks.forEach((bookingLink) => {
+    bookingLink.querySelectorAll(".cdc-book-cta__chip--line, .cdc-book-cta__sub")
+      .forEach((item) => item.remove());
+    bookingLink.setAttribute("aria-haspopup", "dialog");
+  });
 
   let loadTimer;
   let ready = false;
+  let activeLink = bookingLinks[0];
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== form.contentWindow) return;
     if (event.data?.type === "cdc-snorkeling-ready") {
@@ -76,18 +118,21 @@
   dialog.addEventListener("close", () => {
     clearTimeout(loadTimer);
     if (!ready) form.removeAttribute("src");
-    bookingLink.focus();
+    activeLink.focus();
   });
 
-  bookingLink.addEventListener("click", (event) => {
-    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
-    dialog.showModal();
-    if (ready) return;
-    form.src = url.href;
-    loadTimer = setTimeout(() => {
-      dialog.close();
-      window.location.assign(bookingLink.href);
-    }, 8000);
+  bookingLinks.forEach((bookingLink) => {
+    bookingLink.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      activeLink = bookingLink;
+      dialog.showModal();
+      if (ready) return;
+      form.src = url.href;
+      loadTimer = setTimeout(() => {
+        dialog.close();
+        window.location.assign(bookingLink.href);
+      }, 8000);
+    });
   });
 })();

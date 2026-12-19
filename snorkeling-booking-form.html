@@ -258,6 +258,7 @@ html[data-embedded] .booking-dialog {
               </button>
             </div>
       <p class="cdc-book__hint send-note">Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.</p>
+      <p class="cdc-book__hint" id="book-whatsapp-cert" hidden></p>
       <a id="book-whatsapp-continue" class="booking-submit whatsapp" target="_blank" rel="noopener noreferrer" hidden></a>
     </form>
   </div>
@@ -281,6 +282,15 @@ previewSelectors.forEach((selector, index) => {
 document.querySelectorAll("#book-people-count option").forEach((option) => {
   option.textContent = option.value + " " + previewText[option.value === "1" ? 10 : 11];
 });
+const pageProductTitles = {
+  "fun-dives": { en: "Fun dive booking request", de: "Buchungsanfrage für Fun Dives", th: "ส่งคำขอจองฟันไดฟ์" },
+  "try-dive": { en: "Try Dive booking request", de: "Buchungsanfrage für Try Dive", th: "ส่งคำขอจองลองดำน้ำ" },
+  "scuba-review": { en: "Scuba Review booking request", de: "Buchungsanfrage für Scuba Review", th: "ส่งคำขอจอง Scuba Review" },
+};
+const requestedProduct = new URLSearchParams(location.search).get("product");
+if (pageProductTitles[requestedProduct]) {
+  document.getElementById("dialog-title").textContent = pageProductTitles[requestedProduct][previewLanguage];
+}
 const languageNavigation = document.querySelector(".preview-languages");
 languageNavigation.setAttribute("aria-label", { en: "Language", de: "Sprache", th: "ภาษา" }[previewLanguage]);
 languageNavigation.querySelector('[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
@@ -2011,13 +2021,15 @@ function bookingModel(LANG) {
       lines.push("• Booking reference: " + (reference || "—"));
       lines.push("• " + t.veg + ": " + (p.vegetarian || "—"));
       if (!p.snorkel) {
-        lines.push("• " + t.cert + ": " + p.cert);
-        lines.push(
-          "• " + t.certPhoto + ": " +
-          (p.certPhoto || (channel === "website"
-            ? "(none – attach in email if available)"
-            : "(none – attach in chat if available)"))
-        );
+        if (p.productKey !== "try-dive") {
+          lines.push("• " + t.cert + ": " + p.cert);
+          lines.push(
+            "• " + t.certPhoto + ": " +
+            (p.certPhoto || (channel === "website"
+              ? "(none – attach in email if available)"
+              : "(none – attach in chat if available)"))
+          );
+        }
         lines.push("• " + t.dives + ": " + p.dives);
         lines.push("• " + t.lastDive + ": " + p.lastDive);
         lines.push("• " + t.allergies + ": " + p.allergies);
@@ -2121,11 +2133,11 @@ function bookingModel(LANG) {
       if (!p.dob) return t.errDob + n + ".";
       if (!p.email || p.email.indexOf("@") < 1) return t.errEmail + n + ".";
       if (!p.snorkel) {
-        if (!p.cert) return t.errCert + n + ".";
+        if (p.productKey !== "try-dive" && !p.cert) return t.errCert + n + ".";
         if (p.insurance === "Yes" && !p.insurancePackage) {
           return t.errIns + n + t.errInsOr;
         }
-        if (p.gopro === "Yes" && !p.goproPackage) {
+        if (p.productKey !== "try-dive" && p.gopro === "Yes" && !p.goproPackage) {
           return t.errGopro + n + t.errGoproOr;
         }
       }
@@ -2181,6 +2193,13 @@ function bookingModel(LANG) {
   function $(id) {
     return document.getElementById(id);
   }
+
+  var PAGE_PRODUCT = (function () {
+    var product = new URLSearchParams(location.search).get("product");
+    return product === "fun-dives" || product === "try-dive" || product === "scuba-review"
+      ? product
+      : "";
+  })();
 
   function qs(name) {
     try {
@@ -2265,7 +2284,8 @@ function bookingModel(LANG) {
 
   function productOptionsHtml(selectedKey) {
     var html = "";
-    Object.keys(PRODUCTS).forEach(function (key) {
+    var keys = PAGE_PRODUCT ? [PAGE_PRODUCT] : Object.keys(PRODUCTS);
+    keys.forEach(function (key) {
       html +=
         '<option value="' +
         key +
@@ -2424,7 +2444,8 @@ function bookingModel(LANG) {
     }).join("");
   }
 
-  function personBodyDiver(id, includeFunAddons, includeGopro) {
+  function personBodyDiver(id, includeFunAddons, includeGopro, productKey) {
+    var tryDive = productKey === "try-dive";
     return (
       '<div class="cdc-book__grid cdc-book__grid--2">' +
       '<div class="cdc-book__field"><label for="' +
@@ -2454,7 +2475,9 @@ function bookingModel(LANG) {
       '<p class="cdc-book__hint">' +
       t.emailHint +
       "</p></div>" +
-      '<div class="cdc-book__field"><label for="' +
+      (tryDive
+        ? ""
+        : '<div class="cdc-book__field"><label for="' +
       id +
       '-cert">' +
       t.cert +
@@ -2486,8 +2509,10 @@ function bookingModel(LANG) {
       '<option value="Instructor">' +
       t.certInstr +
       "</option>" +
-      "</select></div>" +
-      '<div class="cdc-book__field"><label for="' +
+      "</select></div>") +
+      (tryDive
+        ? ""
+        : '<div class="cdc-book__field"><label for="' +
       id +
       '-cert-photo">' +
       t.certPhoto +
@@ -2497,7 +2522,7 @@ function bookingModel(LANG) {
       '-cert-photo" name="certPhoto" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" />' +
       '<p class="cdc-book__hint">' +
       t.certPhotoHint +
-      "</p></div>" +
+      "</p></div>") +
       '<div class="cdc-book__field"><label for="' +
       id +
       '-dives">' +
@@ -2665,7 +2690,8 @@ function bookingModel(LANG) {
     return personBodyDiver(
       id,
       productKey === "fun-dives",
-      productKey !== "try-dive"
+      productKey !== "try-dive",
+      productKey
     );
   }
 
@@ -2725,7 +2751,7 @@ function bookingModel(LANG) {
       name: fieldVal(fs, "name"),
       dob: fieldVal(fs, "dob"),
       email: fieldVal(fs, "email"),
-      cert: fieldVal(fs, "cert"),
+      cert: fieldVal(fs, "productKey") === "try-dive" ? "Non-certified" : fieldVal(fs, "cert"),
       dives: fieldVal(fs, "dives"),
       lastDive: fieldVal(fs, "lastDive"),
       vegetarian: fieldVal(fs, "vegetarian"),
@@ -2895,6 +2921,7 @@ function bookingModel(LANG) {
     }
     syncPeopleUi();
     updateHeadingAndSummary();
+    syncWhatsAppCertNote();
   }
 
   function syncAddonPackage(fs, toggleSel, wrapSel, selectName) {
@@ -2944,6 +2971,42 @@ function bookingModel(LANG) {
     });
   }
 
+  function lockedActivityIntro(isGroup) {
+    var copy = {
+      en: {
+        "fun-dives":
+          "This request is for Fun Dives. Each person needs name, date of birth and email. You can attach a photo of the certification card.",
+        "try-dive":
+          "This request is for Try Dive. Each person needs name, date of birth and email. No dive certification is required.",
+        "scuba-review":
+          "This request is for Scuba Review. Each person needs name, date of birth, email, certification, dive experience and the date of the last dive. You can attach a photo of the certification card.",
+        group:
+          " Same date for everyone — one shared phone in step 3.",
+      },
+      de: {
+        "fun-dives":
+          "Diese Anfrage gilt für Fun Dives. Jede Person braucht Name, Geburtsdatum und E-Mail. Ein Foto der Zertifikatskarte kannst du optional anhängen.",
+        "try-dive":
+          "Diese Anfrage gilt für Try Dive. Jede Person braucht Name, Geburtsdatum und E-Mail. Ein Tauchschein ist nicht erforderlich.",
+        "scuba-review":
+          "Diese Anfrage gilt für Scuba Review. Jede Person braucht Name, Geburtsdatum, E-Mail, Zertifizierung, Taucherfahrung und das Datum des letzten Tauchgangs. Ein Foto der Zertifikatskarte kannst du optional anhängen.",
+        group:
+          " Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3.",
+      },
+      th: {
+        "fun-dives":
+          "คำขอนี้สำหรับฟันไดฟ์ แต่ละคนต้องมีชื่อ วันเกิด และอีเมล แนบรูปบัตรรับรองการดำน้ำได้ตามต้องการ",
+        "try-dive":
+          "คำขอนี้สำหรับลองดำน้ำ แต่ละคนต้องมีชื่อ วันเกิด และอีเมล ไม่ต้องมีใบรับรองการดำน้ำ",
+        "scuba-review":
+          "คำขอนี้สำหรับ Scuba Review แต่ละคนต้องมีชื่อ วันเกิด อีเมล ใบรับรอง ประสบการณ์ดำน้ำ และวันที่ดำน้ำครั้งล่าสุด แนบรูปบัตรรับรองการดำน้ำได้ตามต้องการ",
+        group:
+          " วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3",
+      },
+    }[LANG];
+    return copy[PAGE_PRODUCT] + (isGroup ? copy.group : "");
+  }
+
   function syncPeopleUi() {
     var people = document.querySelectorAll("#book-people .cdc-book__person");
     var anyDiver = false;
@@ -2951,10 +3014,9 @@ function bookingModel(LANG) {
     people.forEach(function (fs) {
       if (!isSnorkelKey(fieldVal(fs, "productKey"))) anyDiver = true;
     });
-    var intro = $("book-people-intro");
-    if (intro) {
-      intro.innerHTML = isGroup ? t.diversIntroGroup : t.diversIntro;
-      intro.classList.toggle("cdc-book__intro--group", isGroup);
+    var intro = document.querySelector(".cdc-book__intro");
+    if (intro && PAGE_PRODUCT) {
+      intro.textContent = lockedActivityIntro(isGroup);
     }
     var medical = $("book-medical-note");
     if (medical) {
@@ -2975,7 +3037,9 @@ function bookingModel(LANG) {
         var chunk = getProduct(key).shortLabel;
         if (opt.label) chunk += " · " + opt.label;
         if (key === "fun-dives") {
-          if (fieldVal(fs, "extraDive") === "Yes") chunk += t.summaryExtra;
+          if (fieldVal(fs, "extraDive") === "Yes") {
+            chunk += t.summaryExtra + " (" + t.extraDiveEmailNote + ")";
+          }
           if (fieldVal(fs, "nitrox") === "Yes") chunk += " · +" + t.summaryNitrox;
           var side = fieldVal(fs, "sidemount");
           if (side === "Air") chunk += " · +" + t.summarySidemountAir;
@@ -3086,8 +3150,8 @@ function bookingModel(LANG) {
           finShoe: fieldVal(fs, "finShoe"),
         };
         if (!snorkel) {
-          row.cert = fieldVal(fs, "cert");
-          row.certPhoto = fieldVal(fs, "certPhoto");
+          row.cert = productKey === "try-dive" ? "Non-certified" : fieldVal(fs, "cert");
+          row.certPhoto = productKey === "try-dive" ? "" : fieldVal(fs, "certPhoto");
           row.dives = fieldVal(fs, "dives");
           row.lastDive = fieldVal(fs, "lastDive");
           row.allergies = fieldVal(fs, "allergies");
@@ -3358,7 +3422,7 @@ function bookingModel(LANG) {
     var form = $("cdc-book-form");
     if (!form) return;
 
-    primaryKey = "snorkeling";
+    primaryKey = PAGE_PRODUCT || "snorkeling";
     if (!PRODUCTS[primaryKey]) primaryKey = "other";
     primaryOption = qs("option") || "";
     if (primaryOption && !findOption(primaryKey, primaryOption).id) {
@@ -3390,7 +3454,24 @@ function bookingModel(LANG) {
     }
 
     renderPeople();
+    syncWhatsAppCertNote();
     $("book-send").disabled = sending || sent || deliveryUncertain;
+  }
+
+  function syncWhatsAppCertNote() {
+    var note = $("book-whatsapp-cert");
+    if (!note) return;
+    var needsCard = false;
+    document.querySelectorAll("#book-people .cdc-book__person").forEach(function (fs) {
+      if (certPhotoInput(fs)) needsCard = true;
+    });
+    var copy = {
+      en: "If you send this request on WhatsApp, attach the certification card photo in the WhatsApp chat. The form cannot attach it there.",
+      de: "Wenn du die Anfrage per WhatsApp sendest, hänge das Foto der Zertifikatskarte im WhatsApp-Chat an. Das Formular kann es dort nicht mitschicken.",
+      th: "หากส่งคำขอทาง WhatsApp ให้แนบรูปบัตรใบรับรองในแชท WhatsApp แบบฟอร์มไม่สามารถแนบไฟล์ไปกับข้อความได้",
+    };
+    note.hidden = !needsCard;
+    note.textContent = needsCard ? copy[LANG] : "";
   }
 
   function boot() {
