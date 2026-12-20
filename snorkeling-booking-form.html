@@ -104,6 +104,10 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .cdc-book__hint, .cdc-book__intro, .cdc-book__people-mix-hint {
   font-size: .84rem; line-height: 1.45; color: #4c6571;
 }
+.cdc-book__field-error { margin: 0; font-size: .84rem; line-height: 1.45; color: #85261f; }
+.cdc-book__field input[aria-invalid="true"] { border-color: #c45c54; }
+@keyframes cdc-phone-autofill { from { opacity: .99; } to { opacity: 1; } }
+#book-phone:-webkit-autofill { animation-name: cdc-phone-autofill; }
 .cdc-book__intro, .cdc-book__people-mix-hint { margin: .65rem 0; }
 .cdc-book__mix-callout {
   margin: .65rem 0 0; padding: .7rem .85rem; border-radius: .65rem;
@@ -247,6 +251,7 @@ html[data-embedded] .booking-dialog {
                   autocomplete="tel"
                   required
                 />
+                <p id="book-phone-hint" class="cdc-book__field-error" hidden></p>
               </div>
               <div class="cdc-book__field">
                 <label for="book-hotel">Hotelname</label>
@@ -348,6 +353,7 @@ const tabCopy = {
       ["Scuba Theory Review", "/en/posts/scuba-knowledge/theory-review/"],
       ["PADI vs. SDI/TDI", "/en/posts/straight-talk/padi-vs-sdi-tdi/"],
       ["Equipment, Pickup & Logistics", "/en/faqs/faq-equipment-logistics-koh-chang/"],
+      ["Payment options (PDF)", "/docs/Payment-Options.pdf"],
     ],
     newTab: "opens in a new tab",
   },
@@ -359,6 +365,7 @@ const tabCopy = {
       ["Wiederholung der Tauchtheorie", "/de/posts/scuba-knowledge/theory-review/"],
       ["PADI vs. SDI/TDI", "/de/posts/straight-talk/padi-vs-sdi-tdi/"],
       ["Ausrüstung, Abholung und Logistik", "/de/faqs/faq-equipment-logistics-koh-chang/"],
+      ["Zahlungsoptionen (PDF)", "/docs/Payment-Options.pdf"],
     ],
     newTab: "öffnet einen neuen Tab",
   },
@@ -370,6 +377,7 @@ const tabCopy = {
       ["ทบทวนทฤษฎีดำน้ำ", "/th/posts/scuba-knowledge/theory-review/"],
       ["PADI vs. SDI/TDI", "/th/posts/straight-talk/padi-vs-sdi-tdi/"],
       ["อุปกรณ์ การรับส่ง และโลจิสติกส์", "/th/faqs/faq-equipment-logistics-koh-chang/"],
+      ["ตัวเลือกการชำระเงิน (PDF)", "/docs/Payment-Options.pdf"],
     ],
     newTab: "เปิดในแท็บใหม่",
   },
@@ -593,6 +601,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       errDate: "Please choose a preferred date.",
       errPastDate: "Choose today or a future date in Thailand.",
       errPhone: "Please enter a phone number.",
+      errPhonePrefix: "Please add your country calling code, e.g. +66 or +49.",
+      errPhoneInvalid: "Please enter a complete international phone number, e.g. +66 81 234 5678.",
       errName: "Please enter the name for diver ",
       errDob: "Please enter the date of birth for diver ",
       errEmail: "Please enter a valid email for diver ",
@@ -805,6 +815,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       errDate: "Bitte gewünschtes Datum wählen.",
       errPastDate: "Wähle das heutige Datum oder einen späteren Termin in Thailand.",
       errPhone: "Bitte Telefonnummer eingeben.",
+      errPhonePrefix: "Bitte ergänze deine Ländervorwahl, z. B. +66 oder +49.",
+      errPhoneInvalid: "Bitte gib eine vollständige internationale Telefonnummer ein, z. B. +66 81 234 5678.",
       errName: "Bitte Name für Taucher ",
       errDob: "Bitte Geburtsdatum für Taucher ",
       errEmail: "Bitte gültige E-Mail für Taucher ",
@@ -1014,6 +1026,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       errDate: "กรุณาเลือกวันที่ต้องการ",
       errPastDate: "กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไปตามเวลาในประเทศไทย",
       errPhone: "กรุณากรอกเบอร์โทร",
+      errPhonePrefix: "กรุณาใส่รหัสประเทศหน้าหมายเลขโทรศัพท์ เช่น +66 หรือ +49",
+      errPhoneInvalid: "กรุณากรอกหมายเลขโทรศัพท์ระหว่างประเทศให้ครบ เช่น +66 81 234 5678",
       errName: "กรุณากรอกชื่อของนักดำน้ำคนที่ ",
       errDob: "กรุณากรอกวันเกิดของนักดำน้ำคนที่ ",
       errEmail: "กรุณากรอกอีเมลที่ถูกต้องของนักดำน้ำคนที่ ",
@@ -2265,11 +2279,25 @@ function bookingModel(LANG) {
     return !!PRODUCTS[key] && !STAFF_ONLY_PRODUCTS[key];
   }
 
+  function phoneIssue(value) {
+    var trimmed = String(value || "").trim();
+    if (!trimmed) return "empty";
+    var compact = trimmed.replace(/[\s\-().\u00a0]/g, "");
+    if (compact.charAt(0) !== "+") return "prefix";
+    var digits = compact.slice(1);
+    if (!/^[0-9]+$/.test(digits) || digits.charAt(0) === "0") return "invalid";
+    if (digits.length < 8 || digits.length > 15) return "invalid";
+    return "";
+  }
+
   function validate(payload) {
     if (payload.website) return t.errSpam;
     if (!payload.startDate) return t.errDate;
     if (payload.startDate < todayInBangkok()) return t.errPastDate;
     if (!payload.phone) return t.errPhone;
+    var issue = phoneIssue(payload.phone);
+    if (issue === "prefix") return t.errPhonePrefix;
+    if (issue) return t.errPhoneInvalid;
     var emails = Object.create(null);
     for (var i = 0; i < payload.people.length; i++) {
       var p = payload.people[i];
@@ -2296,7 +2324,7 @@ function bookingModel(LANG) {
     return "";
   }
 
-  return { t, products: PRODUCTS, buildEmail, validate, isCustomerBookable };
+  return { t, products: PRODUCTS, buildEmail, validate, isCustomerBookable, phoneIssue };
 }
 
 /**
@@ -2330,7 +2358,7 @@ function bookingModel(LANG) {
   var LANG = detectLang();
 
   var model = bookingModel(LANG);
-  var { t, products: PRODUCTS, validate, isCustomerBookable } = model;
+  var { t, products: PRODUCTS, validate, isCustomerBookable, phoneIssue } = model;
   var { t: staffText, products: staffProducts, buildEmail } =
     LANG === "en" ? model : bookingModel("en");
 
@@ -3497,11 +3525,98 @@ function bookingModel(LANG) {
   }
   let lastReference = "";
 
+  function setPhoneHint(message) {
+    var input = $("book-phone");
+    var hint = $("book-phone-hint");
+    if (!input || !hint) return;
+    if (message) {
+      hint.hidden = false;
+      hint.textContent = message;
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", "book-phone-hint");
+      return;
+    }
+    hint.hidden = true;
+    hint.textContent = "";
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+
+  function refreshPhoneHint(strict) {
+    var input = $("book-phone");
+    if (!input) return "";
+    var issue = phoneIssue(input.value);
+    if (issue === "empty") {
+      setPhoneHint("");
+      return issue;
+    }
+    if (issue === "prefix") {
+      setPhoneHint(t.errPhonePrefix);
+      return issue;
+    }
+    if (strict && issue === "invalid") {
+      setPhoneHint(t.errPhoneInvalid);
+      return issue;
+    }
+    setPhoneHint("");
+    return issue;
+  }
+
+  function bindPhoneField() {
+    var input = $("book-phone");
+    if (!input || input._cdcBoundPhone) return;
+    input._cdcBoundPhone = true;
+    var liveCheck = function () {
+      refreshPhoneHint(false);
+    };
+    var strictCheck = function () {
+      refreshPhoneHint(true);
+    };
+    input.addEventListener("input", liveCheck);
+    input.addEventListener("change", liveCheck);
+    input.addEventListener("blur", strictCheck);
+    input.addEventListener("paste", function () {
+      setTimeout(liveCheck, 0);
+    });
+    input.addEventListener("animationstart", function (event) {
+      if (event.animationName === "cdc-phone-autofill") liveCheck();
+    });
+    input.addEventListener("focus", function () {
+      var last = input.value;
+      var ticks = 0;
+      var timer = setInterval(function () {
+        if (input.value !== last) {
+          last = input.value;
+          liveCheck();
+        }
+        ticks += 1;
+        if (ticks >= 25 || document.activeElement !== input) clearInterval(timer);
+      }, 120);
+    });
+  }
+
+  function phoneBlocksSubmit(payload) {
+    var issue = phoneIssue(payload.phone);
+    if (issue === "empty") {
+      setPhoneHint("");
+      return false;
+    }
+    if (issue === "prefix" || issue === "invalid") {
+      refreshPhoneHint(true);
+      var input = $("book-phone");
+      if (input) input.focus();
+      return true;
+    }
+    setPhoneHint("");
+    return false;
+  }
+
   async function submitBooking(event, channel) {
     event.preventDefault();
     if (sending || sent) return;
     refreshTripDateMinimum();
     const payload = collectPayload();
+    if (phoneBlocksSubmit(payload)) return;
     const invalid = validate(payload);
     if (invalid) return showStatus("error", invalid);
     if (channel === "email" && deliveryUncertain) {
@@ -3595,6 +3710,7 @@ function bookingModel(LANG) {
     }
 
     renderPeople();
+    bindPhoneField();
     syncWhatsAppCertNote();
     $("book-send").disabled = sending || sent || deliveryUncertain;
   }
