@@ -1450,7 +1450,7 @@
             price: price(
               "2,790 THB / dive",
               "2.790 THB / Tauchgang",
-              "2,790 บาท / ไดฟ์",
+              "2,790 บาท / ไดฟ์"
             ),
           },
         ],
@@ -1657,6 +1657,14 @@
 
   var primaryKey = "open-water-diver";
   var primaryOption = "";
+  var STAFF_ONLY_PRODUCTS = {
+    "additional-training-dive": true,
+    "tdi-additional-training-dive": true,
+  };
+
+  function isCustomerBookable(key) {
+    return !!PRODUCTS[key] && !STAFF_ONLY_PRODUCTS[key];
+  }
 
   function getProduct(key) {
     return PRODUCTS[key] || PRODUCTS.other;
@@ -1695,6 +1703,7 @@
   function productOptionsHtml(selectedKey) {
     var html = "";
     Object.keys(PRODUCTS).forEach(function (key) {
+      if (!isCustomerBookable(key)) return;
       html +=
         '<option value="' +
         key +
@@ -2770,7 +2779,8 @@
     for (var i = 0; i < payload.people.length; i++) {
       var p = payload.people[i];
       var n = i + 1;
-      if (!p.productKey) return t.errProduct + n + ".";
+      if (!p.productKey || !isCustomerBookable(p.productKey))
+        return t.errProduct + n + ".";
       if (!p.optionId && !p.optionLabel) return t.errOption + n + ".";
       if (!p.name || p.name.length < 2) return t.errName + n + ".";
       if (!p.dob) return t.errDob + n + ".";
@@ -2844,7 +2854,7 @@
     if (!form) return;
 
     primaryKey = qs("product") || "open-water-diver";
-    if (!PRODUCTS[primaryKey]) primaryKey = "other";
+    if (!isCustomerBookable(primaryKey)) primaryKey = "open-water-diver";
     primaryOption = qs("option") || "";
     if (primaryOption && !findOption(primaryKey, primaryOption).id) {
       primaryOption = findOption(primaryKey, "").id;
