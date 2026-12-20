@@ -475,6 +475,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       mixTitle: "One form, different activities",
       mixBody:
         "Same trip date for everyone. Under each person, choose their own activity and package — you do not need separate bookings.",
+      mixBodyLocked:
+        "Same trip date for everyone. Person 1 keeps this activity. Each additional person chooses their own activity and package — you do not need separate bookings.",
       mixExample1:
         "Example 1: Person 1 → Fun Dives · Person 2 → Try Dive (or Snorkeling)",
       mixExample2:
@@ -685,6 +687,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       mixTitle: "Ein Formular, verschiedene Aktivitäten",
       mixBody:
         "Gleiches Datum für alle. Bei jeder Person unten eigene Aktivität und Paket wählen — keine getrennten Buchungen nötig.",
+      mixBodyLocked:
+        "Gleiches Datum für alle. Person 1 bleibt bei dieser Aktivität. Jede weitere Person wählt unten eigene Aktivität und Paket — keine getrennten Buchungen nötig.",
       mixExample1:
         "Beispiel 1: Person 1 → Fun Dives · Person 2 → Try Dive (oder Schnorcheln)",
       mixExample2:
@@ -895,6 +899,8 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       mixTitle: "ฟอร์มเดียว กิจกรรมต่างกันได้",
       mixBody:
         "วันเดียวกันสำหรับทุกคน ใต้แต่ละบุคคลเลือกกิจกรรมและแพ็กเกจของตัวเอง — ไม่ต้องจองแยก",
+      mixBodyLocked:
+        "วันเดียวกันสำหรับทุกคน บุคคล 1 คงกิจกรรมนี้ไว้ คนอื่นเลือกกิจกรรมและแพ็กเกจของตัวเองด้านล่าง — ไม่ต้องจองแยก",
       mixExample1:
         "ตัวอย่าง 1: บุคคล 1 → ฟันไดฟ์ · บุคคล 2 → ทดลองดำน้ำ (หรือดำน้ำตื้น)",
       mixExample2:
@@ -2411,9 +2417,10 @@ function bookingModel(LANG) {
     return html;
   }
 
-  function productOptionsHtml(selectedKey) {
+  function productOptionsHtml(selectedKey, personIndex) {
     var html = "";
-    var keys = PAGE_PRODUCT ? [PAGE_PRODUCT] : Object.keys(PRODUCTS);
+    var lockFirstPerson = PAGE_PRODUCT && personIndex === 0;
+    var keys = lockFirstPerson ? [PAGE_PRODUCT] : Object.keys(PRODUCTS);
     keys.forEach(function (key) {
       html +=
         '<option value="' +
@@ -2838,7 +2845,7 @@ function bookingModel(LANG) {
       '<select id="' +
       id +
       '-product" name="productKey" required>' +
-      productOptionsHtml(key) +
+      productOptionsHtml(key, index) +
       "</select></div>" +
       '<div class="cdc-book__field"><label for="' +
       id +
@@ -3010,23 +3017,22 @@ function bookingModel(LANG) {
       bindPersonControls(fs);
     });
 
-    var canMixActivities = !PAGE_PRODUCT;
     var groupNote = $("book-group-note");
     if (groupNote) {
-      groupNote.hidden = !canMixActivities || !isGroup;
+      groupNote.hidden = !isGroup;
       var titleEl = $("book-group-note-title");
       var bodyEl = $("book-group-note-body");
       var example1El = $("book-group-note-example");
       var example2El = $("book-group-note-example-2");
       if (titleEl) titleEl.textContent = t.mixTitle;
-      if (bodyEl) bodyEl.textContent = t.mixBody;
+      if (bodyEl) bodyEl.textContent = PAGE_PRODUCT ? t.mixBodyLocked : t.mixBody;
       if (example1El) example1El.textContent = t.mixExample1;
       if (example2El) example2El.textContent = t.mixExample2;
     }
     var mixHint = $("book-people-mix-hint");
     if (mixHint) {
       mixHint.textContent = t.peopleMixHint;
-      mixHint.hidden = !canMixActivities || isGroup;
+      mixHint.hidden = isGroup;
     }
     syncPeopleUi();
     updateHeadingAndSummary();
@@ -3089,8 +3095,14 @@ function bookingModel(LANG) {
           "This request is for Try Dive. Each person needs name, date of birth and email. No dive certification is required.",
         "scuba-review":
           "This request is for Scuba Review. Each person needs name, date of birth, email, certification, dive experience and the date of the last dive. You can attach a photo of the certification card.",
-        group:
-          " Same date for everyone — one shared phone in step 3.",
+        group: {
+          "fun-dives":
+            "Person 1 books Fun Dives. Additional people choose their own activity and package below. Same date for everyone — one shared phone in step 3.",
+          "try-dive":
+            "Person 1 books Try Dive. Additional people choose their own activity and package below. Same date for everyone — one shared phone in step 3.",
+          "scuba-review":
+            "Person 1 books Scuba Review. Additional people choose their own activity and package below. Same date for everyone — one shared phone in step 3.",
+        },
       },
       de: {
         "fun-dives":
@@ -3099,8 +3111,14 @@ function bookingModel(LANG) {
           "Diese Anfrage gilt für Try Dive. Jede Person braucht Name, Geburtsdatum und E-Mail. Ein Tauchschein ist nicht erforderlich.",
         "scuba-review":
           "Diese Anfrage gilt für Scuba Review. Jede Person braucht Name, Geburtsdatum, E-Mail, Zertifizierung, Taucherfahrung und das Datum des letzten Tauchgangs. Ein Foto der Zertifikatskarte kannst du optional anhängen.",
-        group:
-          " Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3.",
+        group: {
+          "fun-dives":
+            "Person 1 bucht Fun Dives. Weitere Personen wählen unten eigene Aktivität und Paket. Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3.",
+          "try-dive":
+            "Person 1 bucht Try Dive. Weitere Personen wählen unten eigene Aktivität und Paket. Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3.",
+          "scuba-review":
+            "Person 1 bucht Scuba Review. Weitere Personen wählen unten eigene Aktivität und Paket. Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3.",
+        },
       },
       th: {
         "fun-dives":
@@ -3109,11 +3127,17 @@ function bookingModel(LANG) {
           "คำขอนี้สำหรับลองดำน้ำ แต่ละคนต้องมีชื่อ วันเกิด และอีเมล ไม่ต้องมีใบรับรองการดำน้ำ",
         "scuba-review":
           "คำขอนี้สำหรับ Scuba Review แต่ละคนต้องมีชื่อ วันเกิด อีเมล ใบรับรอง ประสบการณ์ดำน้ำ และวันที่ดำน้ำครั้งล่าสุด แนบรูปบัตรรับรองการดำน้ำได้ตามต้องการ",
-        group:
-          " วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3",
+        group: {
+          "fun-dives":
+            "บุคคล 1 จองฟันไดฟ์ คนอื่นเลือกกิจกรรมและแพ็กเกจของตัวเองด้านล่าง วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3",
+          "try-dive":
+            "บุคคล 1 จองลองดำน้ำ คนอื่นเลือกกิจกรรมและแพ็กเกจของตัวเองด้านล่าง วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3",
+          "scuba-review":
+            "บุคคล 1 จอง Scuba Review คนอื่นเลือกกิจกรรมและแพ็กเกจของตัวเองด้านล่าง วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3",
+        },
       },
     }[LANG];
-    return copy[PAGE_PRODUCT] + (isGroup ? copy.group : "");
+    return isGroup ? copy.group[PAGE_PRODUCT] : copy[PAGE_PRODUCT];
   }
 
   function syncPeopleUi() {
