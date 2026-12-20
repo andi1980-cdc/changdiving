@@ -59,6 +59,22 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
   flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 1.1rem clamp(1rem, 4vw, 2rem) 2rem;
 }
+.booking-tabs {
+  flex: none; display: flex; gap: .4rem; padding: .55rem clamp(1rem, 4vw, 2rem) 0;
+  border-bottom: 1px solid #e3ebee; background: #fff;
+}
+.booking-tabs button {
+  min-height: 44px; padding: .45rem .8rem; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: #385c69; font: inherit; font-weight: 700; cursor: pointer;
+}
+.booking-tabs button[aria-selected="true"] { color: #123744; border-bottom-color: #1d6f8a; }
+.booking-info-list { list-style: none; margin: 0; padding: 0; }
+.booking-info-list li { border-bottom: 1px solid #e3ebee; }
+.booking-info-list a {
+  display: block; padding: .9rem 0; color: #124153; font-weight: 700; text-decoration: none;
+}
+.booking-info-list a:hover { text-decoration: underline; }
+.booking-dan-link { font-weight: 700; }
 .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin-bottom: 1.1rem; }
 .demo-controls label { font-weight: 650; }
 .demo-controls button { min-height: 44px; padding: .5rem .75rem; border: 1px solid #bed3db; border-radius: .55rem; color: #124153; background: #fff; }
@@ -161,7 +177,12 @@ html[data-embedded] .booking-dialog {
     <h2 id="dialog-title">Buchungsanfrage</h2>
     <button type="button" class="dialog-close" id="close-booking" aria-label="Buchungsfenster schließen" autofocus>×</button>
   </header>
+  <div class="booking-tabs" role="tablist" aria-label="Buchung">
+    <button type="button" role="tab" id="tab-booking" aria-controls="panel-booking" aria-selected="true">Buchungsformular</button>
+    <button type="button" role="tab" id="tab-info" aria-controls="panel-info" aria-selected="false" tabindex="-1">Wichtige Informationen</button>
+  </div>
   <div class="dialog-body">
+    <div id="panel-booking" role="tabpanel" aria-labelledby="tab-booking">
     <form id="cdc-book-form" method="post" novalidate>
       <div class="cdc-book__hp" aria-hidden="true">
         <label for="book-website">Website</label>
@@ -261,6 +282,10 @@ html[data-embedded] .booking-dialog {
       <p class="cdc-book__hint" id="book-whatsapp-cert" hidden></p>
       <a id="book-whatsapp-continue" class="booking-submit whatsapp" target="_blank" rel="noopener noreferrer" hidden></a>
     </form>
+    </div>
+    <div id="panel-info" role="tabpanel" aria-labelledby="tab-info" hidden>
+      <ul class="booking-info-list" id="booking-info-links"></ul>
+    </div>
   </div>
 </dialog>
 <script>
@@ -291,6 +316,68 @@ const requestedProduct = new URLSearchParams(location.search).get("product");
 if (pageProductTitles[requestedProduct]) {
   document.getElementById("dialog-title").textContent = pageProductTitles[requestedProduct][previewLanguage];
 }
+const tabCopy = {
+  en: {
+    booking: "Booking form",
+    info: "Important information",
+    links: [
+      ["Medical Self-Check", "/en/faqs/faq-diving-health-safety-thailand/#medical-self-check"],
+      ["Scuba Theory Review", "/en/posts/scuba-knowledge/theory-review/"],
+      ["PADI vs. SDI/TDI", "/en/posts/straight-talk/padi-vs-sdi-tdi/"],
+      ["Equipment, Pickup & Logistics", "/en/faqs/faq-equipment-logistics-koh-chang/"],
+    ],
+    newTab: "opens in a new tab",
+  },
+  de: {
+    booking: "Buchungsformular",
+    info: "Wichtige Informationen",
+    links: [
+      ["Medizinischer Selbstcheck", "/de/faqs/faq-diving-health-safety-thailand/#medical-self-check"],
+      ["Wiederholung der Tauchtheorie", "/de/posts/scuba-knowledge/theory-review/"],
+      ["PADI vs. SDI/TDI", "/de/posts/straight-talk/padi-vs-sdi-tdi/"],
+      ["Ausrüstung, Abholung und Logistik", "/de/faqs/faq-equipment-logistics-koh-chang/"],
+    ],
+    newTab: "öffnet einen neuen Tab",
+  },
+  th: {
+    booking: "แบบฟอร์มจอง",
+    info: "ข้อมูลสำคัญ",
+    links: [
+      ["แบบประเมินสุขภาพด้วยตนเอง", "/th/faqs/faq-diving-health-safety-thailand/#medical-self-check"],
+      ["ทบทวนทฤษฎีดำน้ำ", "/th/posts/scuba-knowledge/theory-review/"],
+      ["PADI vs. SDI/TDI", "/th/posts/straight-talk/padi-vs-sdi-tdi/"],
+      ["อุปกรณ์ การรับส่ง และโลจิสติกส์", "/th/faqs/faq-equipment-logistics-koh-chang/"],
+    ],
+    newTab: "เปิดในแท็บใหม่",
+  },
+}[previewLanguage];
+document.getElementById("tab-booking").textContent = tabCopy.booking;
+document.getElementById("tab-info").textContent = tabCopy.info;
+document.querySelector(".booking-tabs").setAttribute("aria-label", tabCopy.booking);
+const infoList = document.getElementById("booking-info-links");
+tabCopy.links.forEach(([title, href]) => {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.className = "booking-external";
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = title + " (" + tabCopy.newTab + ")";
+  item.append(link);
+  infoList.append(item);
+});
+function showBookingTab(name) {
+  const booking = name === "booking";
+  document.getElementById("tab-booking").setAttribute("aria-selected", String(booking));
+  document.getElementById("tab-info").setAttribute("aria-selected", String(!booking));
+  document.getElementById("tab-booking").tabIndex = booking ? 0 : -1;
+  document.getElementById("tab-info").tabIndex = booking ? -1 : 0;
+  document.getElementById("panel-booking").hidden = !booking;
+  document.getElementById("panel-info").hidden = booking;
+}
+document.getElementById("tab-booking").addEventListener("click", () => showBookingTab("booking"));
+document.getElementById("tab-info").addEventListener("click", () => showBookingTab("info"));
+showBookingTab("booking");
 const languageNavigation = document.querySelector(".preview-languages");
 languageNavigation.setAttribute("aria-label", { en: "Language", de: "Sprache", th: "ภาษา" }[previewLanguage]);
 languageNavigation.querySelector('[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
@@ -406,6 +493,15 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       rentalEquipment: "Rental equipment (included)",
       bringOwnEquipment: "Bring your own equipment (−5%)",
       extrasHeading: "Extras and insurance",
+      danLink: "Get covered now with DAN (opens in a new tab)",
+      danHint: "Optional. You buy the dive accident cover yourself on the DAN website.",
+      tabBooking: "Booking form",
+      tabInfo: "Important information",
+      infoMedical: "Medical Self-Check",
+      infoTheory: "Scuba Theory Review",
+      infoAgency: "PADI vs. SDI/TDI",
+      infoLogistics: "Equipment, Pickup & Logistics",
+      opensNewTab: "opens in a new tab",
       equipHint:
         '<strong style="color:#c62828">Full scuba equipment</strong> is included in the price — <strong style="color:#c62828">no extra rental fee</strong>. Please pick your sizes below so we can prepare the right gear. Tick only the items you need us to provide.',
       bcd: "BCD – size",
@@ -606,6 +702,15 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       rentalEquipment: "Leihausrüstung (inklusive)",
       bringOwnEquipment: "Eigene Ausrüstung (−5 %)",
       extrasHeading: "Extras und Versicherung",
+      danLink: "Jetzt bei DAN absichern (öffnet einen neuen Tab)",
+      danHint: "Optional. Den Schutz schließt du selbst auf der DAN-Website ab.",
+      tabBooking: "Buchungsformular",
+      tabInfo: "Wichtige Informationen",
+      infoMedical: "Medizinischer Selbstcheck",
+      infoTheory: "Wiederholung der Tauchtheorie",
+      infoAgency: "PADI vs. SDI/TDI",
+      infoLogistics: "Ausrüstung, Abholung und Logistik",
+      opensNewTab: "öffnet einen neuen Tab",
       equipHint:
         '<strong style="color:#c62828">Die komplette Tauchausrüstung</strong> ist im Preis enthalten — <strong style="color:#c62828">keine zusätzlichen Mietkosten</strong>. Bitte Größen wählen, damit wir die passende Ausrüstung vorbereiten können. Nur ankreuzen, was wir bereitstellen sollen.',
       bcd: "BCD – Größe",
@@ -805,6 +910,15 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       rentalEquipment: "ใช้อุปกรณ์เช่า (รวมในราคา)",
       bringOwnEquipment: "นำอุปกรณ์มาเอง (ลด 5%)",
       extrasHeading: "บริการเสริมและประกัน",
+      danLink: "ทำประกัน DAN ตอนนี้ (เปิดในแท็บใหม่)",
+      danHint: "ไม่บังคับ คุณทำประกันอุบัติเหตุดำน้ำเองบนเว็บไซต์ของ DAN",
+      tabBooking: "แบบฟอร์มจอง",
+      tabInfo: "ข้อมูลสำคัญ",
+      infoMedical: "แบบประเมินสุขภาพด้วยตนเอง",
+      infoTheory: "ทบทวนทฤษฎีดำน้ำ",
+      infoAgency: "PADI vs. SDI/TDI",
+      infoLogistics: "อุปกรณ์ การรับส่ง และโลจิสติกส์",
+      opensNewTab: "เปิดในแท็บใหม่",
       equipHint:
         '<strong style="color:#c62828">อุปกรณ์ดำน้ำครบชุด</strong>รวมอยู่ในราคาแล้ว — <strong style="color:#c62828">ไม่มีค่าเช่าเพิ่มเติม</strong> กรุณาเลือกไซซ์ด้านล่าง เพื่อให้เราเตรียมอุปกรณ์ที่เหมาะสม ติ๊กเฉพาะรายการที่ต้องการให้เราจัดเตรียมให้',
       bcd: "BCD – ไซส์",
@@ -2044,14 +2158,6 @@ function bookingModel(LANG) {
       lines.push("• " + t.sizeFinShoe + ": " + (p.finShoe || "—"));
       if (!p.snorkel) {
         lines.push("• " + t.ownDisc + ": " + p.ownEquipment);
-        lines.push(
-          "• " +
-            t.danIns +
-            ": " +
-            (p.insurance === "Yes"
-              ? t.yes + " – " + (p.insurancePackage || t.pkgNotSel)
-              : t.no)
-        );
         if (p.productKey !== "try-dive") {
           lines.push(
             "• " +
@@ -2134,9 +2240,6 @@ function bookingModel(LANG) {
       if (!p.email || p.email.indexOf("@") < 1) return t.errEmail + n + ".";
       if (!p.snorkel) {
         if (p.productKey !== "try-dive" && !p.cert) return t.errCert + n + ".";
-        if (p.insurance === "Yes" && !p.insurancePackage) {
-          return t.errIns + n + t.errInsOr;
-        }
         if (p.productKey !== "try-dive" && p.gopro === "Yes" && !p.goproPackage) {
           return t.errGopro + n + t.errGoproOr;
         }
@@ -2629,30 +2732,13 @@ function bookingModel(LANG) {
       '</select></div></div></details>' +
       '<details class="booking-details"><summary>' + t.extrasHeading + '</summary>' +
       '<div class="cdc-book__grid">' +
-      '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
-      '<input id="' +
-      id +
-      '-ins" name="insurance" type="checkbox" value="Yes" data-insurance-toggle />' +
-      "<span>" +
-      t.insurance +
-      "</span></label>" +
-      '<p class="cdc-book__hint" style="margin:0.35rem 0 0 1.5rem">' +
-      t.insuranceHint +
+      '<div class="cdc-book__field">' +
+      '<a class="booking-external booking-dan-link" href="https://apps.dan.org/short-term/?token=~aQy3afbA3v3x48br4a93sj1g87bh93245kb4h6bhlw2r5z3AF583Q" target="_blank" rel="noopener noreferrer">' +
+      t.danLink +
+      "</a>" +
+      '<p class="cdc-book__hint">' +
+      t.danHint +
       "</p></div>" +
-      '<div class="cdc-book__field" data-insurance-package hidden>' +
-      '<label for="' +
-      id +
-      '-ins-pkg">' +
-      t.insurancePkg +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-ins-pkg" name="insurancePackage">' +
-      '<option value="">' +
-      t.selectPkg +
-      "</option>" +
-      packageOptions(INSURANCE_PACKAGES, true) +
-      "</select></div>" +
       (includeGopro
         ? '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
           '<input id="' +
@@ -2756,8 +2842,6 @@ function bookingModel(LANG) {
       lastDive: fieldVal(fs, "lastDive"),
       vegetarian: fieldVal(fs, "vegetarian"),
       allergies: fieldVal(fs, "allergies"),
-      insurance: fieldVal(fs, "insurance"),
-      insurancePackage: fieldVal(fs, "insurancePackage"),
       gopro: fieldVal(fs, "gopro"),
       goproPackage: fieldVal(fs, "goproPackage"),
       bcd: fieldVal(fs, "bcd"),
@@ -2805,8 +2889,6 @@ function bookingModel(LANG) {
       opt.addEventListener("change", updateHeadingAndSummary);
     }
     if (!isSnorkelKey(fieldVal(fs, "productKey"))) {
-      bindInsuranceToggle(fs);
-      syncInsurancePackage(fs);
       bindGoproToggle(fs);
       syncGoproPackage(fs);
     }
@@ -2832,8 +2914,6 @@ function bookingModel(LANG) {
     fs.setAttribute("data-mode", isSnorkelKey(key) ? "snorkel" : "diver");
     applyPersonData(fs, data);
     restoreCertPhoto(fs, certificate);
-    bindInsuranceToggle(fs);
-    syncInsurancePackage(fs);
     bindGoproToggle(fs);
     syncGoproPackage(fs);
     ["extraDive", "nitrox", "sidemount"].forEach(function (name) {
@@ -3155,8 +3235,6 @@ function bookingModel(LANG) {
           row.dives = fieldVal(fs, "dives");
           row.lastDive = fieldVal(fs, "lastDive");
           row.allergies = fieldVal(fs, "allergies");
-          row.insurance = fieldVal(fs, "insurance") === "Yes" ? "Yes" : "No";
-          row.insurancePackage = fieldVal(fs, "insurancePackage");
           row.gopro = fieldVal(fs, "gopro") === "Yes" ? "Yes" : "No";
           row.goproPackage = fieldVal(fs, "goproPackage");
           row.bcd = fieldVal(fs, "bcd");
@@ -3506,7 +3584,9 @@ function bookingModel(LANG) {
 
 document.addEventListener("click", (event) => {
   const link = event.target.closest("a");
-  if (link && link.id !== "book-whatsapp-continue" && !link.closest(".preview-languages") && link.getAttribute("href") !== "#main-content") event.preventDefault();
+  if (!link) return;
+  if (link.classList.contains("booking-external") && link.target === "_blank") return;
+  if (link.id !== "book-whatsapp-continue" && !link.closest(".preview-languages") && link.getAttribute("href") !== "#main-content") event.preventDefault();
 });
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "cdc-book-form") event.preventDefault();
