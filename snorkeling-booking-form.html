@@ -2371,10 +2371,9 @@ function bookingModel(LANG) {
   }
 
   var PAGE_PRODUCT = (function () {
-    var product = new URLSearchParams(location.search).get("product");
-    return product === "fun-dives" || product === "try-dive" || product === "scuba-review"
-      ? product
-      : "";
+    var product = new URLSearchParams(location.search).get("product") || "";
+    if (!product || product === "snorkeling") return "";
+    return isCustomerBookable(product) ? product : "";
   })();
 
   function qs(name) {
@@ -3214,7 +3213,37 @@ function bookingModel(LANG) {
         },
       },
     }[LANG];
-    return isGroup ? copy.group[PAGE_PRODUCT] : copy[PAGE_PRODUCT];
+    if (copy[PAGE_PRODUCT]) {
+      return isGroup ? copy.group[PAGE_PRODUCT] : copy[PAGE_PRODUCT];
+    }
+    var name =
+      (PRODUCTS[PAGE_PRODUCT] && PRODUCTS[PAGE_PRODUCT].shortLabel) ||
+      PAGE_PRODUCT;
+    if (LANG === "de") {
+      return isGroup
+        ? "Person 1 bucht " +
+            name +
+            ". Weitere Personen wählen unten eigene Aktivität und Paket. Gleiches Datum für alle — ein gemeinsames Telefon in Schritt 3."
+        : "Diese Anfrage gilt für " +
+            name +
+            ". Jede Person braucht Name, Geburtsdatum und E-Mail. Ein Foto der Zertifikatskarte kannst du optional anhängen.";
+    }
+    if (LANG === "th") {
+      return isGroup
+        ? "บุคคล 1 จอง " +
+            name +
+            " คนอื่นเลือกกิจกรรมและแพ็กเกจของตัวเองด้านล่าง วันเดียวกันทุกคน — ใช้เบอร์โทรร่วมในขั้นตอนที่ 3"
+        : "คำขอนี้สำหรับ " +
+            name +
+            " แต่ละคนต้องมีชื่อ วันเกิด อีเมล ใบรับรอง และประสบการณ์ดำน้ำ แนบรูปบัตรรับรองการดำน้ำได้ตามต้องการ";
+    }
+    return isGroup
+      ? "Person 1 books " +
+          name +
+          ". Additional people choose their own activity and package below. Same date for everyone — one shared phone in step 3."
+      : "This request is for " +
+          name +
+          ". Each person needs name, date of birth and email. You can attach a photo of the certification card.";
   }
 
   function syncPeopleUi() {
@@ -3719,6 +3748,22 @@ function bookingModel(LANG) {
 
     primaryKey = PAGE_PRODUCT || "snorkeling";
     if (!PRODUCTS[primaryKey]) primaryKey = "other";
+    if (
+      PAGE_PRODUCT &&
+      PAGE_PRODUCT !== "fun-dives" &&
+      PAGE_PRODUCT !== "try-dive" &&
+      PAGE_PRODUCT !== "scuba-review"
+    ) {
+      var courseName = getProduct(PAGE_PRODUCT).shortLabel;
+      var courseTitle =
+        LANG === "de"
+          ? "Buchungsanfrage für " + courseName
+          : LANG === "th"
+            ? "ส่งคำขอจอง " + courseName
+            : courseName + " booking request";
+      if ($("dialog-title")) $("dialog-title").textContent = courseTitle;
+      document.title = courseTitle + " · Chang Diving";
+    }
     primaryOption = qs("option") || "";
     if (primaryOption && !findOption(primaryKey, primaryOption).id) {
       primaryOption = findOption(primaryKey, "").id;
