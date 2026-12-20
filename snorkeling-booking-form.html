@@ -105,6 +105,17 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
   font-size: .84rem; line-height: 1.45; color: #4c6571;
 }
 .cdc-book__intro, .cdc-book__people-mix-hint { margin: .65rem 0; }
+.cdc-book__mix-callout {
+  margin: .65rem 0 0; padding: .7rem .85rem; border-radius: .65rem;
+  background: #eef6f8; border: 1px solid #b7d3dc; color: #124153;
+}
+.cdc-book__mix-callout-title { margin: 0 0 .25rem; font-size: .95rem; font-weight: 700; color: #0b516b; }
+.cdc-book__mix-callout-body { margin: 0 0 .4rem; font-size: .85rem; line-height: 1.4; }
+.cdc-book__mix-callout-examples { display: flex; flex-direction: column; gap: .35rem; margin: 0; }
+.cdc-book__mix-callout-example {
+  margin: 0; padding: .4rem .6rem; border-radius: .45rem; background: #fff;
+  border: 1px solid #d5e4ea; font-size: .8rem; font-weight: 650; color: #124153; line-height: 1.35;
+}
 .cdc-book__subhead { margin: .9rem 0 .45rem; font-size: .98rem; }
 .booking-details { margin-top: .75rem; padding-top: .55rem; border-top: 1px solid #d9e6eb; }
 .booking-details summary { cursor: pointer; font-weight: 680; padding: .45rem 0; }
@@ -206,6 +217,15 @@ html[data-embedded] .booking-dialog {
                   <option value="3">3 Personen</option>
                   <option value="4">4 Personen</option>
                 </select>
+              </div>
+            </div>
+            <p id="book-people-mix-hint" class="cdc-book__people-mix-hint" hidden></p>
+            <div id="book-group-note" class="cdc-book__mix-callout" hidden>
+              <p id="book-group-note-title" class="cdc-book__mix-callout-title"></p>
+              <p id="book-group-note-body" class="cdc-book__mix-callout-body"></p>
+              <div class="cdc-book__mix-callout-examples">
+                <p id="book-group-note-example" class="cdc-book__mix-callout-example"></p>
+                <p id="book-group-note-example-2" class="cdc-book__mix-callout-example"></p>
               </div>
             </div>
       </section>
@@ -420,6 +440,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
         sending: "Sending your request…",
         sent: "Request received. We’ll email you after checking availability. Your booking is pending. Reference",
         sentWithoutReference: "Request received. We’ll email you after checking availability. Your booking is pending.",
+        replyHint: "Please allow up to 24 hours for our reply. If you don’t hear from us, please check your spam folder too.",
         unavailable: "Online submission is temporarily unavailable. Please try again or contact us via WhatsApp or LINE.",
         verification: "We couldn’t verify your request. Please try again or contact us via WhatsApp or LINE.",
         file_size: "Each certification file must be 2 MB or smaller.",
@@ -629,6 +650,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
         sending: "Deine Anfrage wird gesendet …",
         sent: "Anfrage eingegangen. Wir prüfen die Verfügbarkeit und melden uns per E-Mail. Deine Buchung ist noch offen. Referenz",
         sentWithoutReference: "Anfrage eingegangen. Wir prüfen die Verfügbarkeit und melden uns per E-Mail. Deine Buchung ist noch offen.",
+        replyHint: "Bitte gib uns bis zu 24 Stunden für eine Antwort. Falls du nichts von uns hörst, prüfe bitte auch deinen Spam-Ordner.",
         unavailable: "Der Online-Versand ist gerade nicht verfügbar. Versuch es erneut oder kontaktiere uns per WhatsApp oder LINE.",
         verification: "Die Sicherheitsprüfung konnte nicht abgeschlossen werden. Versuch es erneut oder kontaktiere uns per WhatsApp oder LINE.",
         file_size: "Jede Datei für dein Tauchbrevet darf höchstens 2 MB groß sein.",
@@ -838,6 +860,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
         sending: "กำลังส่งคำขอของคุณ…",
         sent: "ได้รับคำขอแล้ว เราจะตรวจสอบที่ว่างและติดต่อกลับทางอีเมล การจองของคุณอยู่ระหว่างรอยืนยัน หมายเลขอ้างอิง",
         sentWithoutReference: "ได้รับคำขอแล้ว เราจะตรวจสอบที่ว่างและติดต่อกลับทางอีเมล การจองของคุณอยู่ระหว่างรอยืนยัน",
+        replyHint: "กรุณาเผื่อเวลาตอบกลับประมาณ 24 ชั่วโมง หากยังไม่ได้รับการติดต่อจากเรา กรุณาตรวจโฟลเดอร์สแปมด้วย",
         unavailable: "ขณะนี้ส่งคำขอออนไลน์ไม่ได้ กรุณาลองอีกครั้งหรือติดต่อเราทาง WhatsApp หรือ LINE",
         verification: "ระบบตรวจสอบความปลอดภัยไม่สำเร็จ กรุณาลองอีกครั้งหรือติดต่อเราทาง WhatsApp หรือ LINE",
         file_size: "ไฟล์บัตรรับรองการดำน้ำแต่ละไฟล์ต้องมีขนาดไม่เกิน 2 MB",
@@ -2987,9 +3010,10 @@ function bookingModel(LANG) {
       bindPersonControls(fs);
     });
 
+    var canMixActivities = !PAGE_PRODUCT;
     var groupNote = $("book-group-note");
     if (groupNote) {
-      groupNote.hidden = !isGroup;
+      groupNote.hidden = !canMixActivities || !isGroup;
       var titleEl = $("book-group-note-title");
       var bodyEl = $("book-group-note-body");
       var example1El = $("book-group-note-example");
@@ -3002,7 +3026,7 @@ function bookingModel(LANG) {
     var mixHint = $("book-people-mix-hint");
     if (mixHint) {
       mixHint.textContent = t.peopleMixHint;
-      mixHint.hidden = isGroup;
+      mixHint.hidden = !canMixActivities || isGroup;
     }
     syncPeopleUi();
     updateHeadingAndSummary();
@@ -3414,17 +3438,17 @@ function bookingModel(LANG) {
   const whatsAppCopy = {
     en: {
       open: "Open WhatsApp in a new tab",
-      ready: "Your message is ready. Open WhatsApp to send it.",
+      ready: "Your message is ready. Open WhatsApp to send it. Please allow up to 24 hours for our reply.",
       unavailable: "You can still send your request through WhatsApp. We couldn’t assign a reference online.",
     },
     de: {
       open: "WhatsApp in neuem Tab öffnen",
-      ready: "Deine Nachricht ist vorbereitet. Öffne WhatsApp, um sie zu senden.",
+      ready: "Deine Nachricht ist vorbereitet. Öffne WhatsApp, um sie zu senden. Bitte gib uns bis zu 24 Stunden für eine Antwort.",
       unavailable: "Du kannst deine Anfrage per WhatsApp senden. Online konnte keine Referenz vergeben werden.",
     },
     th: {
       open: "เปิด WhatsApp ในแท็บใหม่",
-      ready: "เตรียมข้อความเรียบร้อยแล้ว เปิด WhatsApp เพื่อส่งคำขอของคุณ",
+      ready: "เตรียมข้อความเรียบร้อยแล้ว เปิด WhatsApp เพื่อส่งคำขอของคุณ กรุณาเผื่อเวลาตอบกลับประมาณ 24 ชั่วโมง",
       unavailable: "คุณยังส่งคำขอผ่าน WhatsApp ได้ ระบบไม่สามารถออกหมายเลขอ้างอิงออนไลน์ได้",
     },
   }[LANG];
@@ -3483,7 +3507,7 @@ function bookingModel(LANG) {
         return;
       }
       sent = true;
-      showStatus("ok", t.web.sent + " " + result.reference);
+      showStatus("ok", t.web.sent + " " + result.reference + ". " + t.web.replyHint);
     } catch (error) {
       if (channel === "whatsapp") {
         showStatus(reference ? "ok" : "error", reference ? whatsAppCopy.ready : whatsAppCopy.unavailable);
