@@ -90,9 +90,9 @@ Reference: `/en/`. On hero pages: early `_small` preload + `fetchpriority="high"
 
 ---
 
-## Booking (soft launch)
+## Booking
 
-Soft-launch booking UI: `/en|de|th/book/` powered by `js/booking/booking-form.js` (cache-bust via `?v=` on book pages). Prices and product options in that JS must match course/day-trip and `/prices/` tables (SDI vs PADI amounts). User-facing copy: **activity** / Aktivität / กิจกรรม — not shop “product” (URL `?product=` params may stay).
+Booking UI: `/en|de|th/book/` serves `snorkeling-booking-form.html` (same form as the sales-page dialog). Prefill with `?product=` and `?option=`. Blank `/book/` lets the guest choose the activity. Sales pages and `/prices/` open the form in a dialog via `/snorkeling-booking-preview.js`; `/snorkeling-booking` stays the iframe URL. Prices and product options in the form must match course/day-trip and `/prices/` tables (SDI vs PADI amounts). User-facing copy: **activity** / Aktivität / กิจกรรม — not shop “product” (URL `?product=` params may stay).
 
 ---
 

@@ -1,3 +1,5 @@
+import { serveBookingForm } from "./_booking-form.js";
+
 // /functions/[[path]].js
 // Reihenfolge:
 // 0) changdiving.pages.dev -> denselben Pfad auf https://changdiving.com (301)
@@ -1093,6 +1095,7 @@ const REDIRECTS_EXACT_RAW = [
   ["/team", "/en/about/"],
   ["/prices", "/en/prices/"],
   ["/shop", "/en/prices/"],
+  ["/book", "/en/book/"],
   ["/courses", "/en/courses/"],
   ["/courses/advanced", "/en/courses/advanced/"],
   ["/courses/advanced-courses", "/en/courses/advanced-courses/"],
@@ -1126,7 +1129,10 @@ const REDIRECTS_EXACT_RAW = [
   ["/courses/specialty", "/en/courses/specialty/"],
   ["/courses/tdi-sidemount", "/en/courses/tdi-sidemount/"],
   ["/courses/tech-package", "/en/courses/tech-package/"],
-  ["/courses/technical-diving-courses", "/en/courses/technical-diving-courses/"],
+  [
+    "/courses/technical-diving-courses",
+    "/en/courses/technical-diving-courses/",
+  ],
   ["/courses/wreck-diver", "/en/courses/wreck-diver/"],
   ["/privacy-policy/", "/en/privacy-policy/"],
   ["/privacy", "/en/privacy-policy/"],
@@ -1599,6 +1605,14 @@ export async function onRequest(context) {
       headers.set("X-Debug", "301-http-to-https");
     }
     return new Response(null, { status: 301, headers });
+  }
+
+  const bookPath = url.pathname.replace(/\/+$/, "") || "/";
+  if (
+    /^\/(en|de|th)\/book$/.test(bookPath) &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    return serveBookingForm(context);
   }
 
   async function loadHtmlFromAssets(path) {

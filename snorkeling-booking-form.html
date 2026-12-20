@@ -180,6 +180,17 @@ html[data-embedded] .booking-dialog {
   border-radius: 0;
   box-shadow: none;
 }
+html[data-book-page] .activity { display: none; }
+html[data-book-page] .dialog-close { display: none; }
+html[data-book-page] .booking-dialog {
+  position: static;
+  width: min(52rem, calc(100% - 24px));
+  max-width: none;
+  max-height: none;
+  margin: 1.25rem auto 2rem;
+  box-shadow: none;
+}
+html[data-book-page]:has(.booking-dialog[open]) { overflow: auto; }
 </style>
 </head>
 <body>
@@ -320,8 +331,10 @@ html[data-embedded] .booking-dialog {
 <script>
 
 const previewCopy = {"en": ["Snorkeling in Koh Chang", "Choose your date and tell us who’s coming.", "Book Now", "Snorkeling booking request", "Close booking form", "Fill in example details", "Test preview. Requests are simulated.", "Date and group size", "Preferred trip date", "Number of people", "person", "people", "Participants", "Choose the activity and package for each person.", "Booking contact", "Phone number", "Hotel name", "Anything else?", "Your request", "Book now by email", "Book now by WhatsApp", "We’ll check availability and confirm your booking personally.", "Example incoming request", "Preview", "WhatsApp would open with your prepared request."], "de": ["Schnorcheln auf Koh Chang", "Wähle deinen Termin und gib an, wer mitkommt.", "Jetzt buchen", "Buchungsanfrage fürs Schnorcheln", "Buchungsfenster schließen", "Beispieldaten eintragen", "Testvorschau. Der Versand wird simuliert.", "Termin und Gruppengröße", "Gewünschtes Tourdatum", "Anzahl Personen", "Person", "Personen", "Teilnehmende", "Wähle für jede Person die Aktivität und das passende Paket.", "Buchungskontakt", "Telefonnummer", "Hotelname", "Noch etwas?", "Deine Anfrage", "Per E-Mail anfragen", "Per WhatsApp anfragen", "Wir prüfen die Verfügbarkeit und bestätigen deine Buchung persönlich.", "Beispiel für eine eingehende Anfrage", "Vorschau", "WhatsApp würde sich mit deiner vorbereiteten Anfrage öffnen."], "th": ["ดำน้ำตื้นที่เกาะช้าง", "เลือกวันเดินทางและกรอกข้อมูลผู้ร่วมทริป", "จองเลย", "ส่งคำขอจองทริปดำน้ำตื้น", "ปิดแบบฟอร์มจอง", "กรอกข้อมูลตัวอย่าง", "โหมดทดสอบ ระบบจะจำลองการส่งคำขอ", "วันเดินทางและจำนวนผู้ร่วมทริป", "วันที่ต้องการเดินทาง", "จำนวนผู้ร่วมทริป", "คน", "คน", "ผู้เข้าร่วม", "เลือกกิจกรรมและแพ็กเกจของแต่ละคน", "ข้อมูลติดต่อสำหรับการจอง", "เบอร์โทรศัพท์", "ชื่อโรงแรม", "ข้อมูลเพิ่มเติม", "คำขอจองของคุณ", "จองทางอีเมล", "จองทาง WhatsApp", "เราจะตรวจสอบที่ว่างและติดต่อกลับเพื่อยืนยันการจอง", "ตัวอย่างคำขอที่ได้รับ", "ตัวอย่าง", "WhatsApp จะเปิดพร้อมข้อความคำขอจองที่เตรียมไว้"]};
+const pathLanguage = (location.pathname.match(/^\/(en|de|th)(?:\/|$)/) || [])[1];
 const requestedLanguage = new URLSearchParams(location.search).get("lang");
-const previewLanguage = Object.hasOwn(previewCopy, requestedLanguage) ? requestedLanguage : "en";
+const previewLanguage = pathLanguage || (Object.hasOwn(previewCopy, requestedLanguage) ? requestedLanguage : "en");
+const onBookPage = /^\/(en|de|th)\/book\/?$/.test(location.pathname);
 const previewText = previewCopy[previewLanguage];
 document.documentElement.lang = previewLanguage;
 document.title = previewText[0] + " · Chang Diving";
@@ -344,6 +357,11 @@ const pageProductTitles = {
 const requestedProduct = new URLSearchParams(location.search).get("product");
 if (pageProductTitles[requestedProduct]) {
   document.getElementById("dialog-title").textContent = pageProductTitles[requestedProduct][previewLanguage];
+  document.title = pageProductTitles[requestedProduct][previewLanguage] + " · Chang Diving";
+} else if (onBookPage && requestedProduct !== "snorkeling") {
+  const genericTitle = { en: "Booking request", de: "Buchungsanfrage", th: "ส่งคำขอจอง" }[previewLanguage];
+  document.getElementById("dialog-title").textContent = genericTitle;
+  document.title = genericTitle + " · Chang Diving";
 }
 const tabCopy = {
   en: {
@@ -412,6 +430,14 @@ document.getElementById("tab-info").addEventListener("click", () => showBookingT
 showBookingTab("booking");
 const languageNavigation = document.querySelector(".preview-languages");
 languageNavigation.setAttribute("aria-label", { en: "Language", de: "Sprache", th: "ภาษา" }[previewLanguage]);
+languageNavigation.querySelectorAll("a").forEach((link) => {
+  const lang = link.getAttribute("lang");
+  if (!onBookPage) return;
+  const next = new URL(location.href);
+  next.pathname = "/" + lang + "/book/";
+  next.searchParams.delete("lang");
+  link.href = next.pathname + next.search;
+});
 languageNavigation.querySelector('[lang="' + previewLanguage + '"]').setAttribute("aria-current", "page");
 
 const tripDateFormatter = new Intl.DateTimeFormat("en", {
@@ -3746,7 +3772,7 @@ function bookingModel(LANG) {
     var form = $("cdc-book-form");
     if (!form) return;
 
-    primaryKey = PAGE_PRODUCT || "snorkeling";
+    primaryKey = PAGE_PRODUCT || (onBookPage ? "open-water-diver" : "snorkeling");
     if (!PRODUCTS[primaryKey]) primaryKey = "other";
     if (
       PAGE_PRODUCT &&
@@ -3896,6 +3922,10 @@ if (embedded) {
     if (event.key === "Escape") closeEmbedded();
   });
   window.parent.postMessage({ type: "cdc-snorkeling-ready" }, location.origin);
+} else if (onBookPage) {
+  document.documentElement.dataset.bookPage = "";
+  document.querySelector(".activity").hidden = true;
+  bookingDialog.show();
 } else {
   closeBooking.addEventListener("click", () => bookingDialog.close());
 }
