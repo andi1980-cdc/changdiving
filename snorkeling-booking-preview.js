@@ -230,6 +230,12 @@
     }
   }
 
+  function normalizeTarget(target) {
+    if (!target) return null;
+    if (target.product === "snorkeling") return { product: "", option: "" };
+    return target;
+  }
+
   function coursePageFromCta() {
     const match = path.match(/^\/(en|de|th)\/courses\/([^/]+)\/$/);
     if (!match || courseHubs.has(match[2])) return null;
@@ -244,7 +250,12 @@
     };
   }
 
-  const page = pages[path] || coursePageFromCta();
+  function pricesPageFromLinks() {
+    if (!/^\/(en|de|th)\/prices\/$/.test(path)) return null;
+    return { fromHref: true };
+  }
+
+  const page = pages[path] || coursePageFromCta() || pricesPageFromLinks();
   if (!page) return;
 
   try {
@@ -257,7 +268,11 @@
     return;
   }
 
-  const bookingLinks = [...document.querySelectorAll(page.cta)];
+  const bookingLinks = page.fromHref
+    ? [...document.querySelectorAll("a[href]")].filter((link) =>
+        bookTargetFromHref(link.getAttribute("href") || "")
+      )
+    : [...document.querySelectorAll(page.cta)];
   if (
     !bookingLinks.length ||
     typeof HTMLDialogElement.prototype.showModal !== "function"
@@ -287,15 +302,38 @@
       th: "ส่งคำขอจอง Scuba Review",
     },
   };
-  const productName = productNames[page.product]?.[language];
-  const label =
-    labels[page.product]?.[language] ||
-    (productName &&
-      (language === "de"
-        ? "Buchungsanfrage für " + productName
-        : language === "th"
-          ? "ส่งคำขอจอง " + productName
-          : productName + " booking request"));
+  function labelFor(product) {
+    const productName = productNames[product]?.[language];
+    return (
+      labels[product]?.[language] ||
+      (productName &&
+        (language === "de"
+          ? "Buchungsanfrage für " + productName
+          : language === "th"
+            ? "ส่งคำขอจอง " + productName
+            : productName + " booking request"))
+    );
+  }
+  function targetForLink(bookingLink) {
+    if (page.fromHref) {
+      return normalizeTarget(
+        bookTargetFromHref(bookingLink.getAttribute("href") || "")
+      );
+    }
+    return { product: page.product, option: page.option };
+  }
+  function iframeUrl(product, option) {
+    const next = new URL("/snorkeling-booking", location.origin);
+    next.searchParams.set("lang", language);
+    next.searchParams.set("embedded", "1");
+    if (product) {
+      next.searchParams.set("product", product);
+      next.searchParams.set("option", option);
+    }
+    return next.href;
+  }
+  const initialTarget = targetForLink(bookingLinks[0]);
+  const label = initialTarget && labelFor(initialTarget.product);
   if (!label) return;
 
   const style = document.createElement("style");
@@ -329,14 +367,6 @@
   form.title = label;
   dialog.append(form);
   document.body.append(dialog);
-  const url = new URL("/snorkeling-booking", location.origin);
-  url.searchParams.set("lang", language);
-  url.searchParams.set("embedded", "1");
-  if (page.product) {
-    url.searchParams.set("product", page.product);
-    url.searchParams.set("option", page.option);
-  }
-
   bookingLinks.forEach((bookingLink) => {
     bookingLink
       .querySelectorAll(".cdc-book-cta__chip--line, .cdc-book-cta__sub")
@@ -346,6 +376,7 @@
 
   let loadTimer;
   let ready = false;
+  let loadedKey = "";
   let activeLink = bookingLinks[0];
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== form.contentWindow)
@@ -370,11 +401,19 @@
     bookingLink.addEventListener("click", (event) => {
       if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
         return;
+      const target = targetForLink(bookingLink);
+      const nextLabel = target && labelFor(target.product);
+      if (!target || !nextLabel) return;
       event.preventDefault();
       activeLink = bookingLink;
+      dialog.setAttribute("aria-label", nextLabel);
+      form.title = nextLabel;
       dialog.showModal();
-      if (ready) return;
-      form.src = url.href;
+      const nextKey = target.product + "|" + target.option;
+      if (ready && loadedKey === nextKey) return;
+      ready = false;
+      loadedKey = nextKey;
+      form.src = iframeUrl(target.product, target.option);
       loadTimer = setTimeout(() => {
         dialog.close();
         window.location.assign(bookingLink.href);
