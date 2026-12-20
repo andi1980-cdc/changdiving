@@ -569,6 +569,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       hello: "Hello Chang Diving Team,",
       wantBook: "I would like to book:",
       package: "Package",
+      recommended: "⭐ recommended",
       price: "Price",
       startDate: "Preferred start / trip date",
       numDivers: "Number of divers",
@@ -783,6 +784,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       hello: "Hallo Chang Diving Team,",
       wantBook: "Ich möchte buchen:",
       package: "Paket",
+      recommended: "⭐ empfohlen",
       price: "Preis",
       startDate: "Gewünschtes Start- / Tourdatum",
       numDivers: "Anzahl Taucher",
@@ -996,6 +998,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       hello: "สวัสดีทีม Chang Diving,",
       wantBook: "ต้องการจอง:",
       package: "แพ็กเกจ",
+      recommended: "⭐ แนะนำ",
       price: "ราคา",
       startDate: "วันที่เริ่ม / ทริปที่ต้องการ",
       numDivers: "จำนวนนักดำน้ำ",
@@ -2437,12 +2440,47 @@ function bookingModel(LANG) {
     return key === "snorkeling";
   }
 
+  function optionIsSdi(option) {
+    var id = String((option && option.id) || "");
+    return (
+      id === "sdi" ||
+      id.indexOf("sdi-") === 0 ||
+      id.indexOf("-sdi") !== -1
+    );
+  }
+
+  function optionIsPadi(option) {
+    var id = String((option && option.id) || "");
+    return (
+      id === "padi" ||
+      id.indexOf("padi-") === 0 ||
+      id.indexOf("-padi") !== -1
+    );
+  }
+
+  function productHasPadiChoice(productKey) {
+    var list = getProduct(productKey).options || [];
+    for (var i = 0; i < list.length; i++) {
+      if (optionIsPadi(list[i])) return true;
+    }
+    return false;
+  }
+
   function optionOptionsHtml(productKey, preferred) {
     var list = getProduct(productKey).options || [];
     var chosen = findOption(productKey, preferred).id;
+    var showSdiRecommended = productHasPadiChoice(productKey);
     var html = "";
     list.forEach(function (o) {
       var label = o.price ? o.label + " – " + o.price : o.label;
+      if (showSdiRecommended && optionIsSdi(o)) {
+        label =
+          o.label +
+          " (" +
+          t.recommended +
+          ")" +
+          (o.price ? " – " + o.price : "");
+      }
       html +=
         '<option value="' +
         o.id +
