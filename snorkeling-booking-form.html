@@ -110,6 +110,9 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .booking-details summary { cursor: pointer; font-weight: 680; padding: .45rem 0; }
 .booking-details > .cdc-book__hint { margin-bottom: .65rem; }
 .cdc-book__equip-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cdc-book__own-equip { grid-column: 1 / -1; }
+.cdc-book__own-equip .cdc-book__check { align-items: flex-start; }
+.cdc-book__own-equip .cdc-book__check input { margin-top: .2rem; }
 .cdc-book__check { min-height: 40px; display: flex; align-items: center; gap: .5rem; }
 .cdc-book__check input { width: 1.05rem; height: 1.05rem; flex: 0 0 1.05rem; }
 .booking-review { margin-top: 1rem; background: #eaf4f6; border-radius: .85rem; padding: 1rem; }
@@ -2725,11 +2728,13 @@ function bookingModel(LANG) {
       "<span>" +
       t.regulator +
       "</span></label></div>" +
-      '<div class="cdc-book__field"><label for="' + id + '-own">' + t.equipmentPreference + '</label>' +
-      '<select id="' + id + '-own" name="ownEquipment">' +
-      '<option value="No">' + t.rentalEquipment + '</option>' +
-      '<option value="Yes">' + t.bringOwnEquipment + '</option>' +
-      '</select></div></div></details>' +
+      '<div class="cdc-book__field cdc-book__checkfield cdc-book__own-equip"><label class="cdc-book__check">' +
+      '<input id="' +
+      id +
+      '-own" name="ownEquipment" type="checkbox" value="Yes" />' +
+      "<span>" +
+      t.ownEquip +
+      "</span></label></div></div></details>" +
       '<details class="booking-details"><summary>' + t.extrasHeading + '</summary>' +
       '<div class="cdc-book__grid">' +
       '<div class="cdc-book__field">' +
