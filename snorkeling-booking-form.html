@@ -125,10 +125,17 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
 .booking-details { margin-top: .75rem; padding-top: .55rem; border-top: 1px solid #d9e6eb; }
 .booking-details summary { cursor: pointer; font-weight: 680; padding: .45rem 0; }
 .booking-details > .cdc-book__hint { margin-bottom: .65rem; }
-.cdc-book__equip-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cdc-book__own-equip { grid-column: 1 / -1; }
 .cdc-book__own-equip .cdc-book__check { align-items: flex-start; }
 .cdc-book__own-equip .cdc-book__check input { margin-top: .2rem; }
+.cdc-book__req { color: #85261f; font-weight: 700; }
+.cdc-book__equip-list { display: grid; gap: .45rem; }
+.cdc-book__equip-item { display: grid; gap: .35rem; }
+.cdc-book__equip-size { margin-left: 1.55rem; }
+.cdc-book__equip-item.is-disabled, .cdc-book__own-equip.is-disabled { opacity: .55; }
+.cdc-book__equip--invalid {
+  border: 1px solid #c45c54; border-radius: .55rem; padding: .55rem .65rem; background: #fff8f7;
+}
 .cdc-book__check { min-height: 40px; display: flex; align-items: center; gap: .5rem; }
 .cdc-book__check input { width: 1.05rem; height: 1.05rem; flex: 0 0 1.05rem; }
 .booking-review { margin-top: 1rem; background: #eaf4f6; border-radius: .85rem; padding: 1rem; }
@@ -549,7 +556,13 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       yes: "Yes",
       no: "No",
       equipHead: "Dive equipment",
-      rentalGearHint: "Choose your rental equipment sizes. Rental equipment is included.",
+      snorkelEquipHead: "Equipment",
+      rentalGearHint: "Choose the rental equipment you need. Rental equipment is included.",
+      ownEquipSnorkel: "Bring your own equipment",
+      equipOwnLine: "Own equipment – no rental equipment required.",
+      wetsuitLbl: "Wetsuit",
+      errEquip: "Please select the equipment you need or confirm that you are bringing your own equipment.",
+      errEquipSize: "Please select a size for each rental item you need.",
       equipmentPreference: "Equipment preference",
       rentalEquipment: "Rental equipment (included)",
       bringOwnEquipment: "Bring your own equipment (−5%)",
@@ -764,7 +777,13 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       yes: "Ja",
       no: "Nein",
       equipHead: "Tauchausrüstung",
-      rentalGearHint: "Wähle die Größen für deine Leihausrüstung. Die Ausrüstung ist im Preis enthalten.",
+      snorkelEquipHead: "Ausrüstung",
+      rentalGearHint: "Wähle die benötigte Leihausrüstung. Die Ausrüstung ist im Preis enthalten.",
+      ownEquipSnorkel: "Eigene Ausrüstung mitbringen",
+      equipOwnLine: "Eigene Ausrüstung – keine Leihausrüstung erforderlich.",
+      wetsuitLbl: "Neoprenanzug",
+      errEquip: "Bitte wähle die benötigte Leihausrüstung aus oder bestätige, dass du deine eigene Ausrüstung mitbringst.",
+      errEquipSize: "Bitte wähle für jedes benötigte Leihteil eine Größe.",
       equipmentPreference: "Ausrüstung mitbringen",
       rentalEquipment: "Leihausrüstung (inklusive)",
       bringOwnEquipment: "Eigene Ausrüstung (−5 %)",
@@ -978,7 +997,13 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       yes: "ใช่",
       no: "ไม่",
       equipHead: "อุปกรณ์ดำน้ำ",
-      rentalGearHint: "เลือกไซซ์อุปกรณ์เช่า ค่าเช่ารวมอยู่ในราคาแล้ว",
+      snorkelEquipHead: "อุปกรณ์",
+      rentalGearHint: "เลือกอุปกรณ์เช่าที่ต้องการ ค่าเช่ารวมอยู่ในราคาแล้ว",
+      ownEquipSnorkel: "นำอุปกรณ์ของตัวเองมา",
+      equipOwnLine: "นำอุปกรณ์มาเอง – ไม่ต้องการเช่าอุปกรณ์",
+      wetsuitLbl: "เวทสูท",
+      errEquip: "กรุณาเลือกอุปกรณ์ที่ต้องการเช่า หรือยืนยันว่าคุณนำอุปกรณ์ของตัวเองมา",
+      errEquipSize: "กรุณาเลือกไซส์สำหรับอุปกรณ์เช่าแต่ละรายการ",
       equipmentPreference: "อุปกรณ์ที่ต้องการใช้",
       rentalEquipment: "ใช้อุปกรณ์เช่า (รวมในราคา)",
       bringOwnEquipment: "นำอุปกรณ์มาเอง (ลด 5%)",
@@ -2223,17 +2248,9 @@ function bookingModel(LANG) {
         lines.push("• " + t.dives + ": " + p.dives);
         lines.push("• " + t.lastDive + ": " + p.lastDive);
         lines.push("• " + t.allergies + ": " + p.allergies);
-        lines.push(t.equipment + ":");
-        lines.push("• " + t.bcdSize + ": " + (p.bcd || "—"));
-        lines.push("• " + t.regLbl + ": " + p.regulator);
       }
-      lines.push("• " + t.sizeWetsuitShirt + ": " + (p.wetsuitShirt || "—"));
+      lines.push("• " + (p.equipmentLine || t.equipment + ": —"));
       if (!p.snorkel) {
-        lines.push("• " + t.maskLbl + ": " + p.mask);
-      }
-      lines.push("• " + t.sizeFinShoe + ": " + (p.finShoe || "—"));
-      if (!p.snorkel) {
-        lines.push("• " + t.ownDisc + ": " + p.ownEquipment);
         if (p.productKey !== "try-dive") {
           lines.push(
             "• " +
@@ -2598,6 +2615,103 @@ function bookingModel(LANG) {
     );
   }
 
+  function sizedEquipItem(id, needName, sizeName, toggleLabel, sizeLabel, sizes, tip) {
+    return (
+      '<div class="cdc-book__equip-item" data-equip-item>' +
+      '<label class="cdc-book__check">' +
+      '<input id="' +
+      id +
+      "-" +
+      needName +
+      '" name="' +
+      needName +
+      '" type="checkbox" value="Yes" data-equip-toggle data-equip-rental />' +
+      "<span>" +
+      toggleLabel +
+      "</span></label>" +
+      '<div class="cdc-book__field cdc-book__equip-size" data-equip-size hidden>' +
+      '<label for="' +
+      id +
+      "-" +
+      sizeName +
+      '">' +
+      sizeLabel +
+      "</label>" +
+      '<select id="' +
+      id +
+      "-" +
+      sizeName +
+      '" name="' +
+      sizeName +
+      '" data-equip-rental>' +
+      selectOptions(sizes, t.selectSize) +
+      "</select>" +
+      (tip ? '<p class="cdc-book__hint">' + tip + "</p>" : "") +
+      "</div></div>"
+    );
+  }
+
+  function checkEquipItem(id, name, label) {
+    return (
+      '<div class="cdc-book__equip-item" data-equip-item>' +
+      '<label class="cdc-book__check">' +
+      '<input id="' +
+      id +
+      "-" +
+      name +
+      '" name="' +
+      name +
+      '" type="checkbox" value="Yes" data-equip-rental />' +
+      "<span>" +
+      label +
+      "</span></label></div>"
+    );
+  }
+
+  function equipmentSectionHtml(id, snorkel) {
+    var head = snorkel ? t.snorkelEquipHead : t.equipHead;
+    return (
+      '<details class="booking-details" data-equipment>' +
+      "<summary>" +
+      head +
+      ' <span class="cdc-book__req" aria-hidden="true">*</span></summary>' +
+      '<p class="cdc-book__hint">' +
+      t.rentalGearHint +
+      "</p>" +
+      '<div class="cdc-book__equip-list">' +
+      (snorkel
+        ? ""
+        : sizedEquipItem(id, "bcdNeed", "bcd", "BCD", t.bcd, SIZES_BCD, t.bcdTip)) +
+      sizedEquipItem(
+        id,
+        "wetsuitNeed",
+        "wetsuitShirt",
+        t.wetsuitLbl,
+        t.sizeWetsuitShirt,
+        SIZES_WETSUIT
+      ) +
+      sizedEquipItem(
+        id,
+        "finsNeed",
+        "finShoe",
+        t.finsLbl,
+        t.sizeFinShoe,
+        SIZES_SHOE
+      ) +
+      (snorkel ? "" : checkEquipItem(id, "mask", t.mask)) +
+      (snorkel ? "" : checkEquipItem(id, "regulator", t.regulator)) +
+      '<div class="cdc-book__field cdc-book__checkfield cdc-book__own-equip"><label class="cdc-book__check">' +
+      '<input id="' +
+      id +
+      '-own" name="ownEquipment" type="checkbox" value="Yes" />' +
+      "<span>" +
+      (snorkel ? t.ownEquipSnorkel : t.ownEquip) +
+      "</span></label></div></div>" +
+      '<p class="cdc-book__field-error" data-equipment-error hidden></p>' +
+      "</details>"
+    );
+  }
+
   function personBodySnorkel(id) {
     return (
       '<div class="cdc-book__grid cdc-book__grid--2">' +
@@ -2640,27 +2754,8 @@ function bookingModel(LANG) {
       '</option><option value="Yes">' +
       t.yes +
       "</option></select></div>" +
-      '<div class="cdc-book__field"><label for="' +
-      id +
-      '-wetsuit-shirt">' +
-      t.sizeWetsuitShirt +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-wetsuit-shirt" name="wetsuitShirt">' +
-      selectOptions(SIZES_WETSUIT, t.selectSize) +
-      "</select></div>" +
-      '<div class="cdc-book__field"><label for="' +
-      id +
-      '-fin-shoe">' +
-      t.sizeFinShoe +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-fin-shoe" name="finShoe">' +
-      selectOptions(SIZES_SHOE, t.selectSize) +
-      "</select></div>" +
-      "</div>"
+      "</div>" +
+      equipmentSectionHtml(id, true)
     );
   }
 
@@ -2810,63 +2905,7 @@ function bookingModel(LANG) {
       id +
       '-allergies" name="allergies" type="text" maxlength="500" /></div>' +
       "</div>" +
-      '<details class="booking-details"><summary>' + t.equipHead + '</summary>' +
-      '<p class="cdc-book__hint">' + t.rentalGearHint + '</p>' +
-      '<div class="cdc-book__grid cdc-book__equip-list">' +
-      '<div class="cdc-book__field"><label for="' +
-      id +
-      '-bcd">' +
-      t.bcd +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-bcd" name="bcd">' +
-      selectOptions(SIZES_BCD, t.selectSize) +
-      "</select>" +
-      '<p class="cdc-book__hint">' +
-      t.bcdTip +
-      "</p></div>" +
-      '<div class="cdc-book__field"><label for="' +
-      id +
-      '-wetsuit-shirt">' +
-      t.sizeWetsuitShirt +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-wetsuit-shirt" name="wetsuitShirt">' +
-      selectOptions(SIZES_WETSUIT, t.selectSize) +
-      "</select></div>" +
-      '<div class="cdc-book__field"><label for="' +
-      id +
-      '-fin-shoe">' +
-      t.sizeFinShoe +
-      "</label>" +
-      '<select id="' +
-      id +
-      '-fin-shoe" name="finShoe">' +
-      selectOptions(SIZES_SHOE, t.selectSize) +
-      "</select></div>" +
-      '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
-      '<input id="' +
-      id +
-      '-mask" name="mask" type="checkbox" value="Need" />' +
-      "<span>" +
-      t.mask +
-      "</span></label></div>" +
-      '<div class="cdc-book__field cdc-book__checkfield"><label class="cdc-book__check">' +
-      '<input id="' +
-      id +
-      '-reg" name="regulator" type="checkbox" value="Need" />' +
-      "<span>" +
-      t.regulator +
-      "</span></label></div>" +
-      '<div class="cdc-book__field cdc-book__checkfield cdc-book__own-equip"><label class="cdc-book__check">' +
-      '<input id="' +
-      id +
-      '-own" name="ownEquipment" type="checkbox" value="Yes" />' +
-      "<span>" +
-      t.ownEquip +
-      "</span></label></div></div></details>" +
+      equipmentSectionHtml(id, false) +
       '<details class="booking-details"><summary>' + t.extrasHeading + '</summary>' +
       '<div class="cdc-book__grid">' +
       '<div class="cdc-book__field">' +
@@ -2981,10 +3020,13 @@ function bookingModel(LANG) {
       allergies: fieldVal(fs, "allergies"),
       gopro: fieldVal(fs, "gopro"),
       goproPackage: fieldVal(fs, "goproPackage"),
+      bcdNeed: fieldVal(fs, "bcdNeed"),
       bcd: fieldVal(fs, "bcd"),
       mask: fieldVal(fs, "mask"),
       regulator: fieldVal(fs, "regulator"),
+      wetsuitNeed: fieldVal(fs, "wetsuitNeed"),
       wetsuitShirt: fieldVal(fs, "wetsuitShirt"),
+      finsNeed: fieldVal(fs, "finsNeed"),
       finShoe: fieldVal(fs, "finShoe"),
       ownEquipment: fieldVal(fs, "ownEquipment"),
       extraDive: fieldVal(fs, "extraDive") || "No",
@@ -3025,6 +3067,8 @@ function bookingModel(LANG) {
       opt._cdcBound = true;
       opt.addEventListener("change", updateHeadingAndSummary);
     }
+    bindEquipmentControls(fs);
+    syncEquipment(fs);
     if (!isSnorkelKey(fieldVal(fs, "productKey"))) {
       bindGoproToggle(fs);
       syncGoproPackage(fs);
@@ -3051,6 +3095,8 @@ function bookingModel(LANG) {
     fs.setAttribute("data-mode", isSnorkelKey(key) ? "snorkel" : "diver");
     applyPersonData(fs, data);
     restoreCertPhoto(fs, certificate);
+    bindEquipmentControls(fs);
+    syncEquipment(fs);
     bindGoproToggle(fs);
     syncGoproPackage(fs);
     ["extraDive", "nitrox", "sidemount"].forEach(function (name) {
@@ -3411,8 +3457,12 @@ function bookingModel(LANG) {
             if (v === "No") return staffText.no;
             return v;
           })(),
+          wetsuitNeed: fieldVal(fs, "wetsuitNeed"),
           wetsuitShirt: fieldVal(fs, "wetsuitShirt"),
+          finsNeed: fieldVal(fs, "finsNeed"),
           finShoe: fieldVal(fs, "finShoe"),
+          ownEquipment: fieldVal(fs, "ownEquipment"),
+          equipmentLine: equipmentSummary(fs),
         };
         if (!snorkel) {
           row.cert = productKey === "try-dive" ? "Non-certified" : fieldVal(fs, "cert");
@@ -3422,12 +3472,16 @@ function bookingModel(LANG) {
           row.allergies = fieldVal(fs, "allergies");
           row.gopro = fieldVal(fs, "gopro") === "Yes" ? "Yes" : "No";
           row.goproPackage = fieldVal(fs, "goproPackage");
+          row.bcdNeed = fieldVal(fs, "bcdNeed");
           row.bcd = fieldVal(fs, "bcd");
-          row.mask = fieldVal(fs, "mask") === "Yes" ? staffText.needRental : staffText.no;
-          row.regulator =
-            fieldVal(fs, "regulator") === "Yes" ? staffText.needRental : staffText.no;
-          row.ownEquipment =
-            fieldVal(fs, "ownEquipment") === "Yes" ? staffText.ownEquipYes : staffText.no;
+          row.mask = fieldVal(fs, "mask");
+          row.regulator = fieldVal(fs, "regulator");
+          row.ownEquipment = fieldVal(fs, "ownEquipment");
+          row.maskLabel = row.mask === "Yes" ? staffText.needRental : staffText.no;
+          row.regulatorLabel =
+            row.regulator === "Yes" ? staffText.needRental : staffText.no;
+          row.ownEquipmentLabel =
+            row.ownEquipment === "Yes" ? staffText.ownEquipYes : staffText.no;
         }
         if (productKey === "fun-dives") {
           row.funAddons = {
@@ -3689,6 +3743,141 @@ function bookingModel(LANG) {
     });
   }
 
+  function equipmentSummary(fs) {
+    var snorkel = isSnorkelKey(fieldVal(fs, "productKey"));
+    if (fieldVal(fs, "ownEquipment") === "Yes") {
+      return t.equipment + ": " + t.equipOwnLine;
+    }
+    var parts = [];
+    if (!snorkel && fieldVal(fs, "bcdNeed") === "Yes" && fieldVal(fs, "bcd")) {
+      parts.push("BCD (" + fieldVal(fs, "bcd") + ")");
+    }
+    if (!snorkel && fieldVal(fs, "regulator") === "Yes") parts.push(t.regLbl);
+    if (fieldVal(fs, "wetsuitNeed") === "Yes" && fieldVal(fs, "wetsuitShirt")) {
+      parts.push(t.wetsuitLbl + " (" + fieldVal(fs, "wetsuitShirt") + ")");
+    }
+    if (fieldVal(fs, "finsNeed") === "Yes" && fieldVal(fs, "finShoe")) {
+      parts.push(t.finsLbl + " (" + fieldVal(fs, "finShoe") + ")");
+    }
+    if (!snorkel && fieldVal(fs, "mask") === "Yes") parts.push(t.maskLbl);
+    return t.equipment + ": " + parts.join(", ") + ".";
+  }
+
+  function personEquipmentIssue(fs) {
+    var snorkel = isSnorkelKey(fieldVal(fs, "productKey"));
+    var own = fieldVal(fs, "ownEquipment") === "Yes";
+    var bcdOn = !snorkel && fieldVal(fs, "bcdNeed") === "Yes";
+    var wetsuitOn = fieldVal(fs, "wetsuitNeed") === "Yes";
+    var finsOn = fieldVal(fs, "finsNeed") === "Yes";
+    var maskOn = !snorkel && fieldVal(fs, "mask") === "Yes";
+    var regulatorOn = !snorkel && fieldVal(fs, "regulator") === "Yes";
+    if (own) return "";
+    if (!bcdOn && !wetsuitOn && !finsOn && !maskOn && !regulatorOn) return "equipment";
+    if (bcdOn && !fieldVal(fs, "bcd")) return "size";
+    if (wetsuitOn && !fieldVal(fs, "wetsuitShirt")) return "size";
+    if (finsOn && !fieldVal(fs, "finShoe")) return "size";
+    return "";
+  }
+
+  function clearEquipmentError(fs) {
+    var section = fs.querySelector("[data-equipment]");
+    var error = fs.querySelector("[data-equipment-error]");
+    if (section) section.classList.remove("cdc-book__equip--invalid");
+    if (error) {
+      error.hidden = true;
+      error.textContent = "";
+    }
+  }
+
+  function showEquipmentError(fs, issue) {
+    var section = fs.querySelector("[data-equipment]");
+    var error = fs.querySelector("[data-equipment-error]");
+    if (!section || !error) return;
+    section.open = true;
+    section.classList.add("cdc-book__equip--invalid");
+    error.hidden = false;
+    error.textContent = issue === "size" ? t.errEquipSize : t.errEquip;
+  }
+
+  function refreshEquipmentError(fs) {
+    var issue = personEquipmentIssue(fs);
+    if (issue) {
+      var error = fs.querySelector("[data-equipment-error]");
+      if (error && !error.hidden) showEquipmentError(fs, issue);
+      return;
+    }
+    clearEquipmentError(fs);
+  }
+
+  function syncEquipment(fs) {
+    var own = fs.querySelector('[name="ownEquipment"]');
+    var ownOn = !!(own && own.checked);
+    fs.querySelectorAll("[data-equip-item]").forEach(function (item) {
+      var toggle = item.querySelector("[data-equip-toggle]");
+      var sizeWrap = item.querySelector("[data-equip-size]");
+      var size = item.querySelector("select");
+      item.classList.toggle("is-disabled", ownOn);
+      if (toggle) {
+        if (ownOn) toggle.checked = false;
+        toggle.disabled = ownOn;
+      }
+      var on = !ownOn && !!(toggle && toggle.checked);
+      if (size) {
+        if (!on) size.value = "";
+        size.disabled = !on;
+        size.required = on;
+      }
+      if (sizeWrap) sizeWrap.hidden = !on;
+    });
+    ["mask", "regulator"].forEach(function (name) {
+      var el = fs.querySelector('[name="' + name + '"]');
+      if (!el) return;
+      if (ownOn) el.checked = false;
+      el.disabled = ownOn;
+    });
+    var ownWrap = fs.querySelector(".cdc-book__own-equip");
+    if (ownWrap) ownWrap.classList.toggle("is-disabled", false);
+    refreshEquipmentError(fs);
+  }
+
+  function bindEquipmentControls(fs) {
+    if (fs._cdcBoundEquip) return;
+    fs._cdcBoundEquip = true;
+    fs.addEventListener("change", function (event) {
+      var target = event.target;
+      if (!target || !target.name) return;
+      if (
+        target.name === "ownEquipment" ||
+        target.name === "bcdNeed" ||
+        target.name === "wetsuitNeed" ||
+        target.name === "finsNeed" ||
+        target.name === "bcd" ||
+        target.name === "wetsuitShirt" ||
+        target.name === "finShoe" ||
+        target.name === "mask" ||
+        target.name === "regulator"
+      ) {
+        syncEquipment(fs);
+      }
+    });
+  }
+
+  function equipmentBlocksSubmit() {
+    var first = null;
+    document.querySelectorAll("#book-people .cdc-book__person").forEach(function (fs) {
+      var issue = personEquipmentIssue(fs);
+      if (issue) {
+        showEquipmentError(fs, issue);
+        if (!first) first = fs.querySelector("[data-equipment]");
+      } else {
+        clearEquipmentError(fs);
+      }
+    });
+    if (!first) return false;
+    first.scrollIntoView({ block: "center", behavior: "smooth" });
+    return true;
+  }
+
   function phoneBlocksSubmit(payload) {
     var issue = phoneIssue(payload.phone);
     if (issue === "empty") {
@@ -3711,6 +3900,7 @@ function bookingModel(LANG) {
     refreshTripDateMinimum();
     const payload = collectPayload();
     if (phoneBlocksSubmit(payload)) return;
+    if (equipmentBlocksSubmit()) return;
     const invalid = validate(payload);
     if (invalid) return showStatus("error", invalid);
     if (channel === "email" && deliveryUncertain) {
