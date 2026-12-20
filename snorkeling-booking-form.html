@@ -2256,6 +2256,15 @@ function bookingModel(LANG) {
     };
   }
 
+  var STAFF_ONLY_PRODUCTS = {
+    "additional-training-dive": true,
+    "tdi-additional-training-dive": true,
+  };
+
+  function isCustomerBookable(key) {
+    return !!PRODUCTS[key] && !STAFF_ONLY_PRODUCTS[key];
+  }
+
   function validate(payload) {
     if (payload.website) return t.errSpam;
     if (!payload.startDate) return t.errDate;
@@ -2287,7 +2296,7 @@ function bookingModel(LANG) {
     return "";
   }
 
-  return { t, products: PRODUCTS, buildEmail, validate };
+  return { t, products: PRODUCTS, buildEmail, validate, isCustomerBookable };
 }
 
 /**
@@ -2321,7 +2330,7 @@ function bookingModel(LANG) {
   var LANG = detectLang();
 
   var model = bookingModel(LANG);
-  var { t, products: PRODUCTS, validate } = model;
+  var { t, products: PRODUCTS, validate, isCustomerBookable } = model;
   var { t: staffText, products: staffProducts, buildEmail } =
     LANG === "en" ? model : bookingModel("en");
 
@@ -2415,15 +2424,6 @@ function bookingModel(LANG) {
         "</option>";
     });
     return html;
-  }
-
-  var STAFF_ONLY_PRODUCTS = {
-    "additional-training-dive": true,
-    "tdi-additional-training-dive": true,
-  };
-
-  function isCustomerBookable(key) {
-    return !!PRODUCTS[key] && !STAFF_ONLY_PRODUCTS[key];
   }
 
   function productOptionsHtml(selectedKey, personIndex) {
