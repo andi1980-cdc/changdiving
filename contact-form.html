@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Send a message · Chang Diving</title>
+<style>
+:root { color-scheme: light; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif; color: #142b39; background: #fff; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, p { margin: 0; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 3px solid #15768d; outline-offset: 3px; }
+.dialog-header {
+  display: flex; gap: .75rem; align-items: center; justify-content: space-between;
+  padding: 1rem clamp(1rem, 4vw, 2rem); border-bottom: 1px solid #e3ebee; background: #fff;
+}
+.dialog-header h1 { font-size: clamp(1.25rem, 4vw, 1.65rem); letter-spacing: -.035em; font-weight: 700; }
+.dialog-close {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px;
+  color: #203b4b; border: 1px solid #dbe6e8; border-radius: .6rem;
+  background: #f6f9fa; font-size: 1.45rem; line-height: 1;
+}
+.dialog-close:hover { background: #e7eff2; }
+.dialog-body { padding: 1.1rem clamp(1rem, 4vw, 2rem) 2rem; }
+.cdc-book__section { margin-top: 0; padding: 1rem; border: 1px solid #dce7ec; border-radius: .85rem; }
+.cdc-book__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
+.cdc-book__field { display: grid; align-content: start; gap: .3rem; min-width: 0; }
+.cdc-book__field > label, .cdc-book__legend { font-size: .88rem; font-weight: 630; }
+.cdc-book__field input, .cdc-book__field select, .cdc-book__field textarea {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: .48rem .62rem;
+  border: 1px solid #b8cdd6; border-radius: .55rem; color: #142b39; background: #fff;
+}
+.cdc-book__field textarea { resize: vertical; min-height: 140px; }
+.cdc-book__field input[type="date"] { display: block; -webkit-appearance: none; appearance: none; }
+.cdc-book__hint { font-size: .84rem; line-height: 1.45; color: #4c6571; }
+.cdc-book__field-error { margin: 0; font-size: .84rem; line-height: 1.45; color: #85261f; }
+.cdc-book__field input[aria-invalid="true"], .cdc-book__field select[aria-invalid="true"], .cdc-book__field textarea[aria-invalid="true"] { border-color: #c45c54; }
+.cdc-book__req { color: #85261f; font-weight: 700; }
+.cdc-book__span { grid-column: 1 / -1; }
+.cdc-book__info { margin: .15rem 0 0; }
+.cdc-book__info a { color: #0b516b; font-weight: 700; }
+.booking-submit {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%;
+  margin-top: 1rem; padding: .8rem 1.2rem; min-height: 48px; border: 1px solid transparent;
+  border-radius: .65rem; background: #0b516b; color: #fff; font-weight: 680;
+}
+.booking-submit:hover:not(:disabled) { background: #064053; }
+.cdc-book__status {
+  margin-top: .9rem; border: 1px solid #75baa7; border-radius: .65rem;
+  padding: .8rem; background: #eff9f4; color: #0a533e; overflow-wrap: anywhere;
+}
+.cdc-book__status--error { border-color: #edafa9; background: #fff1ef; color: #85261f; }
+.cdc-book__status--pending { border-color: #b6d4dd; color: #244b5e; background: #eef7fa; }
+.cdc-book__hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) {
+  .cdc-book__field input, .cdc-book__field select, .cdc-book__field textarea { font-size: max(16px, 1rem); }
+  .cdc-book__grid { grid-template-columns: minmax(0, 1fr); }
+  .dialog-body { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+</style>
+</head>
+<body>
+<header class="dialog-header">
+  <h1 id="contact-title">Send a message</h1>
+  <button type="button" class="dialog-close" id="contact-close" aria-label="Close">×</button>
+</header>
+<div class="dialog-body">
+  <form id="contact-form" novalidate>
+    <div class="cdc-book__hp" aria-hidden="true">
+      <label for="contact-website">Website</label>
+      <input id="contact-website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+    <section class="cdc-book__section">
+      <div class="cdc-book__grid">
+        <div class="cdc-book__field cdc-book__span">
+          <label for="contact-name"><span data-label="name">Name</span> <span class="cdc-book__req">*</span></label>
+          <input id="contact-name" name="name" type="text" autocomplete="name" required maxlength="80">
+          <p id="contact-name-error" class="cdc-book__field-error" hidden></p>
+        </div>
+        <div class="cdc-book__field cdc-book__span">
+          <label for="contact-email"><span data-label="email">Email</span> <span class="cdc-book__req">*</span></label>
+          <input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="254">
+          <p id="contact-email-error" class="cdc-book__field-error" hidden></p>
+        </div>
+        <div class="cdc-book__field cdc-book__span">
+          <p class="cdc-book__legend" id="contact-travel-label"><span data-label="travel">Travel dates</span> <span class="cdc-book__hint">(<span data-label="optional">optional</span>)</span></p>
+        </div>
+        <div class="cdc-book__field">
+          <label for="contact-arrival" data-label="arrival">Arrival</label>
+          <input id="contact-arrival" name="arrival" type="date">
+        </div>
+        <div class="cdc-book__field">
+          <label for="contact-departure" data-label="departure">Departure</label>
+          <input id="contact-departure" name="departure" type="date">
+          <p id="contact-dates-error" class="cdc-book__field-error" hidden></p>
+        </div>
+        <div class="cdc-book__field cdc-book__span">
+          <label for="contact-subject"><span data-label="subject">Subject</span> <span class="cdc-book__req">*</span></label>
+          <select id="contact-subject" name="subject" required>
+            <option value="" data-label="choose">Please choose</option>
+          </select>
+          <p id="contact-subject-error" class="cdc-book__field-error" hidden></p>
+        </div>
+        <p id="contact-info" class="cdc-book__hint cdc-book__info cdc-book__span" hidden></p>
+        <div class="cdc-book__field cdc-book__span">
+          <label for="contact-message"><span data-label="message">Message</span> <span class="cdc-book__req">*</span></label>
+          <textarea id="contact-message" name="message" required maxlength="4000"></textarea>
+          <p id="contact-message-error" class="cdc-book__field-error" hidden></p>
+        </div>
+      </div>
+    </section>
+    <div id="contact-turnstile"></div>
+    <button type="submit" class="booking-submit" id="contact-send">Send message</button>
+    <p id="contact-status" class="cdc-book__status" hidden></p>
+  </form>
+</div>
+<script>
+const COPY = {
+  en: {
+    title: "Send a message", close: "Close", name: "Name", email: "Email",
+    travel: "Travel dates", optional: "optional", arrival: "Arrival", departure: "Departure",
+    subject: "Subject", choose: "Please choose", message: "Message", send: "Send message",
+    sending: "Sending…",
+    sent: "Thank you. Your message has been sent. We’ll reply within 24 hours.",
+    errName: "Please enter your name.",
+    errEmail: "Please enter a valid email address.",
+    errSubject: "Please choose a subject.",
+    errMessage: "Please enter a message.",
+    errDates: "Departure cannot be before arrival.",
+    errSend: "The message could not be sent. Your details are still here — please try again.",
+    course: (name) => "See the course outline and prices for " + name,
+    trip: (name) => "See the details and prices for " + name
+  },
+  de: {
+    title: "Nachricht senden", close: "Schließen", name: "Name", email: "E-Mail",
+    travel: "Reisedaten", optional: "optional", arrival: "Anreise", departure: "Abreise",
+    subject: "Betreff", choose: "Bitte wählen", message: "Nachricht", send: "Nachricht senden",
+    sending: "Wird gesendet…",
+    sent: "Danke. Deine Nachricht ist angekommen. Wir antworten in der Regel innerhalb von 24 Stunden.",
+    errName: "Bitte gib deinen Namen ein.",
+    errEmail: "Bitte gib eine gültige E-Mail-Adresse ein.",
+    errSubject: "Bitte wähle einen Betreff.",
+    errMessage: "Bitte schreib eine Nachricht.",
+    errDates: "Die Abreise darf nicht vor der Anreise liegen.",
+    errSend: "Die Nachricht konnte nicht gesendet werden. Deine Eingaben bleiben erhalten — bitte versuche es erneut.",
+    course: (name) => "Kursablauf und Preise für " + name + " ansehen",
+    trip: (name) => "Ablauf und Preise für " + name + " ansehen"
+  },
+  th: {
+    title: "ส่งข้อความ", close: "ปิด", name: "ชื่อ", email: "อีเมล",
+    travel: "วันเดินทาง", optional: "ไม่บังคับ", arrival: "วันมาถึง", departure: "วันเดินทางกลับ",
+    subject: "หัวข้อ", choose: "กรุณาเลือก", message: "ข้อความ", send: "ส่งข้อความ",
+    sending: "กำลังส่ง…",
+    sent: "ขอบคุณ เราได้รับข้อความแล้ว โดยปกติเราจะตอบกลับภายใน 24 ชั่วโมง",
+    errName: "กรุณากรอกชื่อ",
+    errEmail: "กรุณากรอกอีเมลที่ถูกต้อง",
+    errSubject: "กรุณาเลือกหัวข้อ",
+    errMessage: "กรุณาเขียนข้อความ",
+    errDates: "วันเดินทางกลับต้องไม่อยู่ก่อนวันมาถึง",
+    errSend: "ส่งข้อความไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองอีกครั้ง",
+    course: (name) => "ดูรายละเอียดคอร์สและราคา " + name,
+    trip: (name) => "ดูรายละเอียดและราคา " + name
+  }
+};
+const requested = new URLSearchParams(location.search).get("lang");
+const LANG = Object.hasOwn(COPY, requested) ? requested : "en";
+const t = COPY[LANG];
+document.documentElement.lang = LANG;
+document.title = t.title + " · Chang Diving";
+document.getElementById("contact-title").textContent = t.title;
+document.getElementById("contact-close").setAttribute("aria-label", t.close);
+document.querySelectorAll("[data-label]").forEach((node) => {
+  const key = node.getAttribute("data-label");
+  if (t[key]) node.textContent = t[key];
+});
+document.getElementById("contact-send").textContent = t.send;
+
+const form = document.getElementById("contact-form");
+const subject = document.getElementById("contact-subject");
+const info = document.getElementById("contact-info");
+const status = document.getElementById("contact-status");
+const send = document.getElementById("contact-send");
+let topics = [];
+let sending = false;
+let sent = false;
+
+function setError(id, message) {
+  const input = document.getElementById(id);
+  const hint = document.getElementById(id + "-error") || document.getElementById("contact-dates-error");
+  const field = id === "contact-departure" ? document.getElementById("contact-departure") : input;
+  if (id === "contact-dates") {
+    const dates = document.getElementById("contact-dates-error");
+    const departure = document.getElementById("contact-departure");
+    dates.hidden = !message;
+    dates.textContent = message || "";
+    if (message) departure.setAttribute("aria-invalid", "true");
+    else departure.removeAttribute("aria-invalid");
+    return;
+  }
+  hint.hidden = !message;
+  hint.textContent = message || "";
+  if (message) field.setAttribute("aria-invalid", "true");
+  else field.removeAttribute("aria-invalid");
+}
+
+function datesIssue() {
+  const arrival = document.getElementById("contact-arrival").value;
+  const departure = document.getElementById("contact-departure").value;
+  if (arrival && departure && departure < arrival) return t.errDates;
+  return "";
+}
+
+function renderInfo() {
+  const topic = topics.find((item) => item.id === subject.value);
+  info.replaceChildren();
+  if (!topic || topic.kind === "other" || !topic.path) {
+    info.hidden = true;
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = "/" + LANG + "/" + topic.path + "/";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = (topic.kind === "course" ? t.course(topic.label[LANG]) : t.trip(topic.label[LANG])) + " ↗";
+  info.append(link);
+  info.hidden = false;
+}
+
+function showStatus(kind, message) {
+  status.hidden = false;
+  status.className = "cdc-book__status" + (kind === "ok" ? "" : " cdc-book__status--" + kind);
+  status.textContent = message;
+}
+
+function validateForm() {
+  const name = document.getElementById("contact-name").value.trim();
+  const email = document.getElementById("contact-email").value.trim();
+  const message = document.getElementById("contact-message").value.trim();
+  const nameError = name.length < 2 ? t.errName : "";
+  const emailError = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? t.errEmail : "";
+  const subjectError = !topics.some((item) => item.id === subject.value) ? t.errSubject : "";
+  const messageError = message.length < 2 ? t.errMessage : "";
+  const dateError = datesIssue();
+  setError("contact-name", nameError);
+  setError("contact-email", emailError);
+  setError("contact-subject", subjectError);
+  setError("contact-message", messageError);
+  setError("contact-dates", dateError);
+  return !(nameError || emailError || subjectError || messageError || dateError);
+}
+
+let turnstileScript;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!turnstileScript) {
+    turnstileScript = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.onload = () => resolve(window.turnstile);
+      script.onerror = () => reject(new Error("turnstile"));
+      document.head.append(script);
+    });
+  }
+  return turnstileScript;
+}
+
+async function verify(siteKey) {
+  const turnstile = await loadTurnstile();
+  const container = document.getElementById("contact-turnstile");
+  return new Promise((resolve, reject) => {
+    let widget;
+    const timer = setTimeout(() => reject(new Error("turnstile")), 20000);
+    widget = turnstile.render(container, {
+      sitekey: siteKey,
+      execution: "execute",
+      appearance: "interaction-only",
+      callback: (token) => {
+        clearTimeout(timer);
+        turnstile.remove(widget);
+        resolve(token);
+      },
+      "error-callback": () => {
+        clearTimeout(timer);
+        reject(new Error("turnstile"));
+      }
+    });
+    turnstile.execute(widget);
+  });
+}
+
+subject.addEventListener("change", () => {
+  renderInfo();
+  if (subject.value) setError("contact-subject", "");
+});
+document.getElementById("contact-arrival").addEventListener("change", () => setError("contact-dates", datesIssue()));
+document.getElementById("contact-departure").addEventListener("change", () => setError("contact-dates", datesIssue()));
+["contact-name", "contact-email", "contact-message"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => setError(id, ""));
+});
+
+document.getElementById("contact-close").addEventListener("click", () => {
+  if (window.parent !== window) window.parent.postMessage({ type: "cdc-contact-close" }, location.origin);
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (sending || sent) return;
+  if (document.getElementById("contact-website").value.trim()) return;
+  if (!validateForm()) return;
+  sending = true;
+  send.disabled = true;
+  showStatus("pending", t.sending);
+  try {
+    const configResponse = await fetch("/contact-api", { cache: "no-store" });
+    const config = await configResponse.json();
+    if (!configResponse.ok || config.code !== "ready" || !config.siteKey) throw new Error("unavailable");
+    const token = await verify(config.siteKey);
+    const response = await fetch("/contact-api", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        lang: LANG,
+        name: document.getElementById("contact-name").value.trim(),
+        email: document.getElementById("contact-email").value.trim(),
+        arrival: document.getElementById("contact-arrival").value,
+        departure: document.getElementById("contact-departure").value,
+        subject: subject.value,
+        message: document.getElementById("contact-message").value.trim(),
+        website: "",
+        token
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || result.code !== "sent") throw new Error(result.reason || "unavailable");
+    sent = true;
+    showStatus("ok", t.sent);
+  } catch (error) {
+    sending = false;
+    send.disabled = false;
+    const reason = error && error.message;
+    const field = {
+      name: ["contact-name", t.errName],
+      email: ["contact-email", t.errEmail],
+      subject: ["contact-subject", t.errSubject],
+      message: ["contact-message", t.errMessage],
+      dates: ["contact-dates", t.errDates]
+    }[reason];
+    if (field) setError(field[0], field[1]);
+    showStatus("error", t.errSend);
+  }
+});
+
+fetch("/contact-api", { cache: "no-store" })
+  .then((response) => response.json())
+  .then((config) => {
+    topics = Array.isArray(config.topics) ? config.topics : [];
+    topics.forEach((topic) => {
+      const option = document.createElement("option");
+      option.value = topic.id;
+      option.textContent = topic.label[LANG] || topic.label.en;
+      subject.append(option);
+    });
+  })
+  .catch(() => showStatus("error", t.errSend));
+</script>
+</body>
+</html>
