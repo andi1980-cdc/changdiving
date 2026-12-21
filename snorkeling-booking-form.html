@@ -106,6 +106,11 @@ html:has(.booking-dialog[open]) { overflow: hidden; }
   font-size: .84rem; line-height: 1.45; color: #4c6571;
 }
 .cdc-book__field-error { margin: 0; font-size: .84rem; line-height: 1.45; color: #85261f; }
+#book-date-hint { margin: .45rem 0 0; }
+.cdc-book__date-notice { margin: .5rem 0 0; }
+.cdc-book__date-notice p { margin: 0 0 .4rem; }
+.cdc-book__date-notice p:last-child { margin-bottom: 0; }
+.cdc-book__date-notice a { color: #0b516b; font-weight: 700; }
 .cdc-book__field input[aria-invalid="true"] { border-color: #c45c54; }
 @keyframes cdc-phone-autofill { from { opacity: .99; } to { opacity: 1; } }
 #book-phone:-webkit-autofill { animation-name: cdc-phone-autofill; }
@@ -242,6 +247,8 @@ html[data-book-page]:has(.booking-dialog[open]) { overflow: auto; }
                 </select>
               </div>
             </div>
+            <p id="book-date-hint" class="cdc-book__field-error" hidden></p>
+            <div id="book-date-notice" class="cdc-book__hint cdc-book__date-notice"></div>
             <p id="book-people-mix-hint" class="cdc-book__people-mix-hint" hidden></p>
             <div id="book-group-note" class="cdc-book__mix-callout" hidden>
               <p id="book-group-note-title" class="cdc-book__mix-callout-title"></p>
@@ -456,11 +463,66 @@ const tripDateFormatter = new Intl.DateTimeFormat("en", {
   day: "2-digit",
 });
 
-function todayInBangkok() {
+function todayInBangkok(now) {
   const parts = Object.fromEntries(
-    tripDateFormatter.formatToParts().map(({ type, value }) => [type, value])
+    tripDateFormatter.formatToParts(now || new Date()).map(({ type, value }) => [type, value])
   );
   return parts.year + "-" + parts.month + "-" + parts.day;
+}
+
+function addCalendarDays(ymd, days) {
+  const year = Number(ymd.slice(0, 4));
+  const month = Number(ymd.slice(5, 7));
+  const day = Number(ymd.slice(8, 10));
+  const utc = new Date(Date.UTC(year, month - 1, day + days));
+  const nextYear = utc.getUTCFullYear();
+  const nextMonth = String(utc.getUTCMonth() + 1).padStart(2, "0");
+  const nextDay = String(utc.getUTCDate()).padStart(2, "0");
+  return nextYear + "-" + nextMonth + "-" + nextDay;
+}
+
+function minBookingDateInBangkok(now) {
+  return addCalendarDays(todayInBangkok(now), 2);
+}
+
+const dateNoticeCopy = {
+  en: {
+    lead: "Online booking requests must be made at least two calendar days in advance.",
+    before: "For last-minute bookings for the following day, please contact us directly via ",
+    after: " no later than 7:00 PM (Thailand local time, UTC+7).",
+    confirm: "Last-minute bookings are subject to availability and confirmation.",
+  },
+  de: {
+    lead: "Online-Buchungsanfragen sind frühestens für übermorgen möglich.",
+    before: "Für kurzfristige Buchungen für den nächsten Tag kontaktiere uns bitte direkt per ",
+    after: " bis spätestens 19:00 Uhr (thailändische Ortszeit, UTC+7).",
+    confirm:
+      "Kurzfristige Buchungen sind abhängig von der Verfügbarkeit und bedürfen unserer ausdrücklichen Bestätigung.",
+  },
+  th: {
+    lead: "สามารถส่งคำขอจองออนไลน์ได้สำหรับวันมะรืนเป็นต้นไป",
+    before: "สำหรับการจองเร่งด่วนเพื่อใช้บริการในวันถัดไป กรุณาติดต่อเราโดยตรงผ่าน ",
+    after: " ภายในเวลา 19:00 น. (เวลาประเทศไทย UTC+7)",
+    confirm: "การจองเร่งด่วนขึ้นอยู่กับจำนวนที่ว่างและต้องได้รับการยืนยันจากเรา",
+  },
+}[previewLanguage];
+const dateNotice = document.getElementById("book-date-notice");
+const dateField = document.getElementById("book-date");
+if (dateNotice && dateNoticeCopy) {
+  const whatsappLink = document.createElement("a");
+  whatsappLink.className = "booking-external";
+  whatsappLink.href = "https://wa.me/66894013927";
+  whatsappLink.target = "_blank";
+  whatsappLink.rel = "noopener noreferrer";
+  whatsappLink.textContent = "WhatsApp";
+  const lead = document.createElement("p");
+  lead.textContent = dateNoticeCopy.lead;
+  const lastMinute = document.createElement("p");
+  lastMinute.append(dateNoticeCopy.before, whatsappLink, dateNoticeCopy.after);
+  const confirm = document.createElement("p");
+  confirm.textContent = dateNoticeCopy.confirm;
+  dateNotice.replaceChildren(lead, lastMinute, confirm);
+  if (dateField) dateField.setAttribute("aria-describedby", "book-date-notice");
 }
 
 const MAX_PEOPLE = 4;
@@ -640,7 +702,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       subjectLbl: "Subject",
       errSpam: "Spam check failed.",
       errDate: "Please choose a preferred date.",
-      errPastDate: "Choose today or a future date in Thailand.",
+      errPastDate: "Please select a booking date at least two calendar days in advance.",
       errPhone: "Please enter a phone number.",
       errPhonePrefix: "Please add your country calling code, e.g. +66 or +49.",
       errPhoneInvalid: "Please enter a complete international phone number, e.g. +66 81 234 5678.",
@@ -861,7 +923,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       subjectLbl: "Betreff",
       errSpam: "Spam-Prüfung fehlgeschlagen.",
       errDate: "Bitte gewünschtes Datum wählen.",
-      errPastDate: "Wähle das heutige Datum oder einen späteren Termin in Thailand.",
+      errPastDate: "Bitte wähle ein Buchungsdatum frühestens ab übermorgen.",
       errPhone: "Bitte Telefonnummer eingeben.",
       errPhonePrefix: "Bitte ergänze deine Ländervorwahl, z. B. +66 oder +49.",
       errPhoneInvalid: "Bitte gib eine vollständige internationale Telefonnummer ein, z. B. +66 81 234 5678.",
@@ -1079,7 +1141,7 @@ const GOPRO_PACKAGES = [[1, 700], [2, 1400], [3, 2100], [4, 2800], [5, 3500]];
       subjectLbl: "หัวข้อ",
       errSpam: "การตรวจสอบสแปมล้มเหลว",
       errDate: "กรุณาเลือกวันที่ต้องการ",
-      errPastDate: "กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไปตามเวลาในประเทศไทย",
+      errPastDate: "กรุณาเลือกวันที่จองล่วงหน้าอย่างน้อย 2 วันตามปฏิทิน",
       errPhone: "กรุณากรอกเบอร์โทร",
       errPhonePrefix: "กรุณาใส่รหัสประเทศหน้าหมายเลขโทรศัพท์ เช่น +66 หรือ +49",
       errPhoneInvalid: "กรุณากรอกหมายเลขโทรศัพท์ระหว่างประเทศให้ครบ เช่น +66 81 234 5678",
@@ -2340,7 +2402,7 @@ function bookingModel(LANG) {
   function validate(payload) {
     if (payload.website) return t.errSpam;
     if (!payload.startDate) return t.errDate;
-    if (payload.startDate < todayInBangkok()) return t.errPastDate;
+    if (payload.startDate < minBookingDateInBangkok()) return t.errPastDate;
     if (!payload.phone) return t.errPhone;
     var issue = phoneIssue(payload.phone);
     if (issue === "prefix") return t.errPhonePrefix;
@@ -3878,6 +3940,53 @@ function bookingModel(LANG) {
     return true;
   }
 
+  function setDateHint(message) {
+    var input = $("book-date");
+    var hint = $("book-date-hint");
+    if (!input || !hint) return;
+    if (message) {
+      hint.hidden = false;
+      hint.textContent = message;
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", "book-date-hint book-date-notice");
+      return;
+    }
+    hint.hidden = true;
+    hint.textContent = "";
+    input.removeAttribute("aria-invalid");
+    input.setAttribute("aria-describedby", "book-date-notice");
+  }
+
+  function dateIssue(value) {
+    if (typeof refreshTripDateMinimum === "function") refreshTripDateMinimum();
+    if (!value) return t.errDate;
+    if (value < minBookingDateInBangkok()) return t.errPastDate;
+    return "";
+  }
+
+  function dateBlocksSubmit() {
+    var input = $("book-date");
+    var issue = dateIssue(input && input.value);
+    setDateHint(issue);
+    if (issue && input) input.focus();
+    return !!issue;
+  }
+
+  function bindDateField() {
+    var input = $("book-date");
+    if (!input || input._cdcBoundDate) return;
+    input._cdcBoundDate = true;
+    var liveCheck = function () {
+      if (!input.value) {
+        setDateHint("");
+        return;
+      }
+      setDateHint(dateIssue(input.value));
+    };
+    input.addEventListener("change", liveCheck);
+    input.addEventListener("input", liveCheck);
+  }
+
   function phoneBlocksSubmit(payload) {
     var issue = phoneIssue(payload.phone);
     if (issue === "empty") {
@@ -3899,6 +4008,7 @@ function bookingModel(LANG) {
     if (sending || sent) return;
     refreshTripDateMinimum();
     const payload = collectPayload();
+    if (dateBlocksSubmit()) return;
     if (phoneBlocksSubmit(payload)) return;
     if (equipmentBlocksSubmit()) return;
     const invalid = validate(payload);
@@ -4010,6 +4120,7 @@ function bookingModel(LANG) {
     }
 
     renderPeople();
+    bindDateField();
     bindPhoneField();
     syncWhatsAppCertNote();
     $("book-send").disabled = sending || sent || deliveryUncertain;
@@ -4083,12 +4194,29 @@ const closeBooking = document.getElementById("close-booking");
 const dateInput = document.getElementById("book-date");
 const summaryDate = document.getElementById("summary-date");
 function refreshTripDateMinimum() {
-  dateInput.min = todayInBangkok();
+  dateInput.min = minBookingDateInBangkok();
+}
+
+function msUntilNextBangkokMidnight() {
+  const nextDate = addCalendarDays(todayInBangkok(), 1);
+  const midnight = Date.parse(nextDate + "T00:00:00+07:00");
+  return Math.max(1000, midnight - Date.now() + 50);
+}
+
+function scheduleTripDateRefresh() {
+  window.setTimeout(function () {
+    refreshTripDateMinimum();
+    scheduleTripDateRefresh();
+  }, msUntilNextBangkokMidnight());
 }
 
 refreshTripDateMinimum();
+scheduleTripDateRefresh();
 dateInput.addEventListener("focus", refreshTripDateMinimum);
 window.addEventListener("focus", refreshTripDateMinimum);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) refreshTripDateMinimum();
+});
 
 function updateSummaryDate() {
   const date = dateInput.value;
