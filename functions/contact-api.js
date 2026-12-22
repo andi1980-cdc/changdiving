@@ -1,4 +1,9 @@
-import { buildContactEmail, contactIssue, publicTopics, publicProducts } from "./_contact.js";
+import {
+  buildContactEmail,
+  contactIssue,
+  publicTopics,
+  publicProducts,
+} from "./_contact.js";
 
 const JSON_HEADERS = { "Cache-Control": "no-store" };
 
@@ -62,7 +67,7 @@ export async function onRequest({ request, env }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           token: input.token,
-          to: mail.to,
+          kind: input.subject,
           replyTo: mail.replyTo,
           subject: mail.subject,
           text: mail.text,
