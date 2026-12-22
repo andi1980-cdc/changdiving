@@ -264,7 +264,6 @@ export function topicById(id) {
 }
 
 const REFUND_TOPICS = new Set(["refund-request", "refund-status", "exchange-request"]);
-const SHOP_EMAIL_TOPICS = new Set(["refund-request", "refund-status", "exchange-request"]);
 const NO_DATES_TOPICS = new Set(["privacy-request", "refund-request", "refund-status", "exchange-request"]);
 
 export function publicTopics() {
@@ -335,8 +334,6 @@ export function contactIssue(input) {
   return "";
 }
 
-export const SHOP_EMAIL = "shop@changdiving.com";
-
 export function buildContactEmail(input) {
   const topic = topicById(input.subject);
   const lang = input.lang;
@@ -355,11 +352,6 @@ export function buildContactEmail(input) {
   const hideDates = NO_DATES_TOPICS.has(topic.id);
   let textBody;
   let subjectLine;
-  let toEmail = CONTACT_TO;
-
-  if (SHOP_EMAIL_TOPICS.has(topic.id)) {
-    toEmail = SHOP_EMAIL;
-  }
 
   if (isProductInquiry) {
     const product = productById(input.product);
@@ -427,7 +419,7 @@ export function buildContactEmail(input) {
   }
 
   return {
-    to: toEmail,
+    to: CONTACT_TO,
     replyTo: input.email.trim(),
     subject: subjectLine,
     text: textBody,
