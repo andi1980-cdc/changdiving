@@ -1288,7 +1288,9 @@
         margin-bottom: 4px;
         color: #243b53;
       }
-      .cdc-medical-quiz__field input[type="text"] {
+      .cdc-medical-quiz__field input[type="text"],
+      .cdc-medical-quiz__field input[type="email"],
+      .cdc-medical-quiz__field input[type="tel"] {
         width: 100%;
         box-sizing: border-box;
         padding: 8px 10px;
@@ -1296,6 +1298,23 @@
         border-radius: 4px;
         font: inherit;
         background: #fff;
+      }
+      .cdc-medical-quiz__hp {
+        position: absolute;
+        left: -9999px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      .cdc-medical-quiz__status {
+        margin: 0.7rem 0 0;
+        font-weight: 600;
+      }
+      .cdc-medical-quiz__status--error {
+        color: #9b1c1c;
+      }
+      .cdc-medical-quiz__status--pending {
+        color: #243b53;
       }
       .cdc-medical-quiz__field input:focus {
         outline: 2px solid #005a8c;
@@ -1518,8 +1537,8 @@
               UHMS / RSTC Medical Questionnaire). Click <strong>Yes</strong> or
               <strong>No</strong>. A <strong>Yes</strong> opens the related
               follow-up box. Informational only — not medical advice. If the
-              screening is clear, emailing your confirmed results is enough. If
-              a physician’s evaluation is required, print the
+              screening is clear, sending your confirmed results is enough. If a
+              physician’s evaluation is required, print the
               <a
                 class="btn-cta"
                 href="/docs/Medical_Questionnaire.pdf"
@@ -1532,6 +1551,15 @@
             </p>
 
             <div class="cdc-medical-quiz">
+              <div class="cdc-medical-quiz__hp" aria-hidden="true">
+                <label for="cdc-medical-website">Website</label>
+                <input
+                  id="cdc-medical-website"
+                  name="website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
               <div class="cdc-medical-quiz__identity" id="cdc-medical-identity">
                 <div class="cdc-medical-quiz__field">
                   <label for="cdc-medical-name">First and last name</label>
@@ -1543,6 +1571,41 @@
                     required
                     placeholder="e.g. Jane Smith"
                   />
+                </div>
+                <div class="cdc-medical-quiz__field">
+                  <label for="cdc-medical-email-input">Email</label>
+                  <input
+                    type="email"
+                    id="cdc-medical-email-input"
+                    name="medical-email"
+                    autocomplete="email"
+                    required
+                    maxlength="254"
+                    placeholder="e.g. jane@example.com"
+                  />
+                </div>
+                <div class="cdc-medical-quiz__identity-row">
+                  <div class="cdc-medical-quiz__field">
+                    <label for="cdc-medical-phone">Phone (optional)</label>
+                    <input
+                      type="tel"
+                      id="cdc-medical-phone"
+                      name="medical-phone"
+                      autocomplete="tel"
+                      maxlength="40"
+                    />
+                  </div>
+                  <div class="cdc-medical-quiz__field">
+                    <label for="cdc-medical-dates"
+                      >Preferred course or dive dates (optional)</label
+                    >
+                    <input
+                      type="text"
+                      id="cdc-medical-dates"
+                      name="medical-dates"
+                      maxlength="120"
+                    />
+                  </div>
                 </div>
                 <div
                   class="cdc-medical-quiz__field"
@@ -2714,9 +2777,9 @@
                   id="cdc-medical-email"
                   onclick="medicalEmailResults()"
                   disabled
-                  title="Complete name, date of birth, all questions, and the confirmation first"
+                  title="Complete name, email, date of birth, all questions, and the confirmation first"
                 >
-                  📩 Email my results
+                  Send my results
                 </button>
                 <button
                   type="button"
@@ -2726,14 +2789,20 @@
                   Reset answers
                 </button>
               </p>
+              <div id="cdc-medical-turnstile"></div>
+              <p
+                id="cdc-medical-status"
+                class="cdc-medical-quiz__status"
+                hidden
+              ></p>
               <p
                 class="cdc-medical-quiz__hint"
                 id="cdc-medical-email-hint"
                 style="margin-top: 0.4rem"
               >
-                Enter your name and date of birth, finish the self-check, tick
-                the confirmation, then email your answers. If the screening is
-                clear, that email is your declaration. If a physician’s
+                Enter your name, email and date of birth, finish the self-check,
+                tick the confirmation, then send your answers. If the screening
+                is clear, that submission is your declaration. If a physician’s
                 evaluation is required, also print the PDF and see a doctor.
               </p>
             </div>
@@ -3097,7 +3166,11 @@
       </div>
     </footer>
     <script
-      src="../../../js/calculators/medical-self-check.en.js?v=calc-1"
+      src="../../../js/calculators/medical-self-check-submit.js?v=calc-2"
+      defer
+    ></script>
+    <script
+      src="../../../js/calculators/medical-self-check.en.js?v=calc-2"
       defer
     ></script>
     <script src="../../../js/global.min.js?v=a11y-menu-2" defer></script>

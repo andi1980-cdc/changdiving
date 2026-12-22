@@ -1296,7 +1296,9 @@
         margin-bottom: 4px;
         color: #243b53;
       }
-      .cdc-medical-quiz__field input[type="text"] {
+      .cdc-medical-quiz__field input[type="text"],
+      .cdc-medical-quiz__field input[type="email"],
+      .cdc-medical-quiz__field input[type="tel"] {
         width: 100%;
         box-sizing: border-box;
         padding: 8px 10px;
@@ -1304,6 +1306,23 @@
         border-radius: 4px;
         font: inherit;
         background: #fff;
+      }
+      .cdc-medical-quiz__hp {
+        position: absolute;
+        left: -9999px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      .cdc-medical-quiz__status {
+        margin: 0.7rem 0 0;
+        font-weight: 600;
+      }
+      .cdc-medical-quiz__status--error {
+        color: #9b1c1c;
+      }
+      .cdc-medical-quiz__status--pending {
+        color: #243b53;
       }
       .cdc-medical-quiz__field input:focus {
         outline: 2px solid #005a8c;
@@ -1515,7 +1534,7 @@
               <strong>ใช่</strong> หรือ <strong>ไม่</strong> หากตอบ
               <strong>ใช่</strong> จะเปิดกล่องคำถามติดตาม
               ข้อมูลเพื่อประกอบการตัดสินใจเท่านั้น — ไม่ใช่คำแนะนำทางการแพทย์
-              หากผลคัดกรองผ่าน การส่งอีเมลที่ยืนยันแล้วก็เพียงพอ
+              หากผลคัดกรองผ่าน การส่งผลที่ยืนยันแล้วก็เพียงพอ
               หากต้องให้แพทย์ประเมิน ให้พิมพ์
               <a
                 class="btn-cta"
@@ -1529,6 +1548,15 @@
             </p>
 
             <div class="cdc-medical-quiz">
+              <div class="cdc-medical-quiz__hp" aria-hidden="true">
+                <label for="cdc-medical-website">Website</label>
+                <input
+                  id="cdc-medical-website"
+                  name="website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
               <div class="cdc-medical-quiz__identity" id="cdc-medical-identity">
                 <div class="cdc-medical-quiz__field">
                   <label for="cdc-medical-name">ชื่อและนามสกุล</label>
@@ -1540,6 +1568,41 @@
                     required
                     placeholder="เช่น Jane Smith"
                   />
+                </div>
+                <div class="cdc-medical-quiz__field">
+                  <label for="cdc-medical-email-input">อีเมล</label>
+                  <input
+                    type="email"
+                    id="cdc-medical-email-input"
+                    name="medical-email"
+                    autocomplete="email"
+                    required
+                    maxlength="254"
+                    placeholder="เช่น jane@example.com"
+                  />
+                </div>
+                <div class="cdc-medical-quiz__identity-row">
+                  <div class="cdc-medical-quiz__field">
+                    <label for="cdc-medical-phone">โทรศัพท์ (ไม่บังคับ)</label>
+                    <input
+                      type="tel"
+                      id="cdc-medical-phone"
+                      name="medical-phone"
+                      autocomplete="tel"
+                      maxlength="40"
+                    />
+                  </div>
+                  <div class="cdc-medical-quiz__field">
+                    <label for="cdc-medical-dates"
+                      >คอร์สหรือวันที่ต้องการดำน้ำ (ไม่บังคับ)</label
+                    >
+                    <input
+                      type="text"
+                      id="cdc-medical-dates"
+                      name="medical-dates"
+                      maxlength="120"
+                    />
+                  </div>
                 </div>
                 <div
                   class="cdc-medical-quiz__field"
@@ -2661,9 +2724,9 @@
                   id="cdc-medical-email"
                   onclick="medicalEmailResults()"
                   disabled
-                  title="กรุณากรอกชื่อ วันเกิด ตอบคำถามให้ครบ และติ๊กยืนยันก่อน"
+                  title="กรุณากรอกชื่อ อีเมล วันเกิด ตอบคำถามให้ครบ และติ๊กยืนยันก่อน"
                 >
-                  📩 ส่งผลลัพธ์ทางอีเมล
+                  ส่งผลลัพธ์
                 </button>
                 <button
                   type="button"
@@ -2673,6 +2736,12 @@
                   รีเซ็ตคำตอบ
                 </button>
               </p>
+              <div id="cdc-medical-turnstile"></div>
+              <p
+                id="cdc-medical-status"
+                class="cdc-medical-quiz__status"
+                hidden
+              ></p>
             </div>
           </dd>
 
@@ -3026,7 +3095,11 @@
       </div>
     </footer>
     <script
-      src="../../../js/calculators/medical-self-check.th.js?v=calc-1"
+      src="../../../js/calculators/medical-self-check-submit.js?v=calc-2"
+      defer
+    ></script>
+    <script
+      src="../../../js/calculators/medical-self-check.th.js?v=calc-2"
       defer
     ></script>
     <script src="../../../js/global.min.js?v=a11y-menu-2" defer></script>

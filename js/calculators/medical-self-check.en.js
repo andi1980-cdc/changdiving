@@ -48,16 +48,56 @@ function medicalParseDob() {
 
 function medicalGetIdentity() {
   var nameEl = document.getElementById("cdc-medical-name");
+  var emailEl = document.getElementById("cdc-medical-email-input");
+  var phoneEl = document.getElementById("cdc-medical-phone");
+  var datesEl = document.getElementById("cdc-medical-dates");
   var declareEl = document.getElementById("cdc-medical-declare");
   var name = nameEl ? nameEl.value.replace(/\s+/g, " ").trim() : "";
+  var email = emailEl ? emailEl.value.trim() : "";
+  var phone = phoneEl ? phoneEl.value.trim() : "";
+  var preferredDates = datesEl ? datesEl.value.trim() : "";
   var dob = medicalParseDob();
   var declared = declareEl ? !!declareEl.checked : false;
+  var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   return {
     name: name,
+    email: email,
+    phone: phone,
+    preferredDates: preferredDates,
     dob: dob,
     declared: declared,
-    ready: name.length >= 2 && !!dob && declared,
+    ready: name.length >= 2 && emailOk && !!dob && declared,
   };
+}
+
+function medicalCollectAnswers() {
+  var answers = {};
+  medicalGetMains().forEach(function (li) {
+    var q = li.getAttribute("data-q");
+    var ans = li.getAttribute("data-answered");
+    if (q && (ans === "yes" || ans === "no")) answers[q] = ans;
+    if (ans !== "yes") return;
+    li.querySelectorAll("li[data-sub]").forEach(function (sub) {
+      var id = sub.getAttribute("data-sub");
+      var sa = sub.getAttribute("data-answered");
+      if (id && (sa === "yes" || sa === "no")) answers[id] = sa;
+    });
+  });
+  return answers;
+}
+
+function medicalShowStatus(kind, message) {
+  var status = document.getElementById("cdc-medical-status");
+  if (!status) return;
+  status.hidden = !message;
+  status.className =
+    "cdc-medical-quiz__status" +
+    (kind === "error"
+      ? " cdc-medical-quiz__status--error"
+      : kind === "pending"
+        ? " cdc-medical-quiz__status--pending"
+        : "");
+  status.textContent = message || "";
 }
 
 function medicalAssess() {
@@ -174,8 +214,8 @@ function medicalSetEmailEnabled(enabled) {
   if (!btn) return;
   btn.disabled = !enabled;
   btn.title = enabled
-    ? "Open your email app with your results"
-    : "Complete name, date of birth, all questions, and the confirmation first";
+    ? "Send your results to Chang Diving"
+    : "Complete name, email, date of birth, all questions, and the confirmation first";
 }
 
 function medicalUpdateDeclareText(needsPhysician) {
@@ -278,43 +318,66 @@ function medicalUpdateResult() {
 
   if (assess.needsPhysician) {
     result.innerHTML =
-      '<strong>Physician’s evaluation is required</strong><br />Print the <a href="/docs/Medical_Questionnaire.pdf" target="_blank" rel="noopener">Medical Questionnaire PDF</a>, take it to a doctor for dive medical clearance, and bring the signed documents to Chang Diving before diving. Confirm below and <strong>Email my results</strong> so we have your answers on file. · <a href="/en/contact/">Contact us</a>';
+      '<strong>Physician’s evaluation is required</strong><br />Print the <a href="/docs/Medical_Questionnaire.pdf" target="_blank" rel="noopener">Medical Questionnaire PDF</a>, take it to a doctor for dive medical clearance, and bring the signed documents to Chang Diving before diving. Confirm below and <strong>Send my results</strong> so we have your answers on file. · <a href="/en/contact/">Contact us</a>';
     result.classList.add("show", "incorrect-answer");
   } else {
     result.innerHTML =
-      "<strong>No physician required by this screening</strong><br />Confirm below and <strong>Email my results</strong> to Chang Diving — that emailed declaration is enough for this screening. No extra Medical Questionnaire paper is needed unless we ask for it.";
+      "<strong>No physician required by this screening</strong><br />Confirm below and <strong>Send my results</strong> to Chang Diving — that submitted declaration is enough for this screening. No extra Medical Questionnaire paper is needed unless we ask for it.";
     result.classList.add("show", "correct-answer");
   }
   result.style.display = "block";
 }
 
-function medicalEmailResults() {
+var medicalSending = false;
+var medicalSent = false;
+
+async function medicalEmailResults() {
   var assess = medicalAssess();
   var id = medicalGetIdentity();
+  if (medicalSending || medicalSent) return;
+  var website = document.getElementById("cdc-medical-website");
+  if (website && website.value.trim()) return;
   if (!assess.complete || !id.ready) {
     alert(
-      "Please enter your name and date of birth, complete all questions, and tick the confirmation box first."
+      "Please enter your name, email and date of birth, complete all questions, and tick the confirmation box first."
     );
     return;
   }
-  var subject =
-    "Medical Self-Check results – " +
-    id.name +
-    " – " +
-    (assess.needsPhysician ? "physician recommended" : "screening clear");
-  var body = medicalBuildSummary();
-  // Keep mailto bodies practical for common email clients
-  if (body.length > 1800) {
-    body =
-      body.slice(0, 1750) +
-      "\n\n[Truncated – full list was long. Please also attach/sign the PDF.]";
+  var btn = document.getElementById("cdc-medical-email");
+  medicalSending = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Sending…";
   }
-  var href =
-    "mailto:info@changdiving.com?subject=" +
-    encodeURIComponent(subject) +
-    "&body=" +
-    encodeURIComponent(body);
-  window.location.href = href;
+  medicalShowStatus("pending", "Sending…");
+  try {
+    await window.cdcMedicalSend({
+      lang: "en",
+      name: id.name,
+      email: id.email,
+      dob: id.dob,
+      phone: id.phone,
+      preferredDates: id.preferredDates,
+      declared: true,
+      answers: medicalCollectAnswers(),
+    });
+    medicalSent = true;
+    if (btn) btn.textContent = "Send my results";
+    medicalShowStatus(
+      "ok",
+      "Thank you. Your Medical Self-Check has been received. We will review it manually and reply if needed."
+    );
+  } catch (error) {
+    medicalSending = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Send my results";
+    }
+    medicalShowStatus(
+      "error",
+      "The self-check could not be sent. Your answers and details are still here — please try again."
+    );
+  }
 }
 
 function medicalReset() {
@@ -333,8 +396,19 @@ function medicalReset() {
     if (box) box.classList.remove("show");
   });
   var nameEl = document.getElementById("cdc-medical-name");
+  var emailEl = document.getElementById("cdc-medical-email-input");
+  var phoneEl = document.getElementById("cdc-medical-phone");
+  var datesEl = document.getElementById("cdc-medical-dates");
   var declareEl = document.getElementById("cdc-medical-declare");
   if (nameEl) nameEl.value = "";
+  if (emailEl) emailEl.value = "";
+  if (phoneEl) phoneEl.value = "";
+  if (datesEl) datesEl.value = "";
+  medicalSending = false;
+  medicalSent = false;
+  medicalShowStatus("", "");
+  var sendBtn = document.getElementById("cdc-medical-email");
+  if (sendBtn) sendBtn.textContent = "Send my results";
   [
     "cdc-medical-dob-day",
     "cdc-medical-dob-month",
@@ -357,6 +431,9 @@ function medicalReset() {
 (function medicalBindIdentity() {
   [
     "cdc-medical-name",
+    "cdc-medical-email-input",
+    "cdc-medical-phone",
+    "cdc-medical-dates",
     "cdc-medical-dob-day",
     "cdc-medical-dob-month",
     "cdc-medical-dob-year",
