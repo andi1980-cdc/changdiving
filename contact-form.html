@@ -100,14 +100,14 @@ button:disabled { cursor: default; opacity: .55; }
           <input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="254">
           <p id="contact-email-error" class="cdc-book__field-error" hidden></p>
         </div>
-        <div class="cdc-book__field cdc-book__span">
+        <div class="cdc-book__field cdc-book__span" id="contact-travel-wrapper">
           <p class="cdc-book__legend" id="contact-travel-label"><span data-label="travel">Travel dates</span> <span class="cdc-book__hint">(<span data-label="optional">optional</span>)</span></p>
         </div>
-        <div class="cdc-book__field">
+        <div class="cdc-book__field" id="contact-arrival-wrapper">
           <label for="contact-arrival" data-label="arrival">Arrival</label>
           <input id="contact-arrival" name="arrival" type="date">
         </div>
-        <div class="cdc-book__field">
+        <div class="cdc-book__field" id="contact-departure-wrapper">
           <label for="contact-departure" data-label="departure">Departure</label>
           <input id="contact-departure" name="departure" type="date">
           <p id="contact-dates-error" class="cdc-book__field-error" hidden></p>
@@ -124,6 +124,10 @@ button:disabled { cursor: default; opacity: .55; }
           <label for="contact-quantity"><span data-label="quantity">Quantity</span> <span class="cdc-book__req">*</span></label>
           <input id="contact-quantity" name="quantity" type="number" min="1" max="999" step="1" value="1">
           <p id="contact-quantity-error" class="cdc-book__field-error" hidden></p>
+        </div>
+        <div class="cdc-book__field cdc-book__span" id="contact-reference-wrapper" hidden>
+          <label for="contact-reference"><span data-label="reference">Booking or invoice number</span> <span class="cdc-book__hint">(<span data-label="optional">optional</span>)</span></label>
+          <input id="contact-reference" name="reference" type="text" maxlength="100">
         </div>
         <div class="cdc-book__field cdc-book__span" id="contact-message-wrapper">
           <label for="contact-message"><span data-label="message">Message</span> <span class="cdc-book__req" id="contact-message-req">*</span></label>
@@ -144,7 +148,8 @@ const COPY = {
     title: "Send a message", titleProduct: "Request item", close: "Close", name: "Name", email: "Email",
     travel: "Travel dates", optional: "optional", arrival: "Arrival", departure: "Departure",
     subject: "Subject", choose: "Please choose", message: "Message", messageOptional: "Message (optional)",
-    quantity: "Quantity", send: "Send message", sendProduct: "Send inquiry",
+    quantity: "Quantity", reference: "Booking or invoice number",
+    send: "Send message", sendProduct: "Send inquiry",
     sending: "Sending…",
     sent: "Thank you. Your message has been sent. We'll reply within 24 hours.",
     sentProduct: "Thank you. Your inquiry has been received. We'll reply within 24 hours.",
@@ -153,6 +158,7 @@ const COPY = {
     errSubject: "Please choose a subject.",
     errMessage: "Please enter a message.",
     errQuantity: "Please enter a valid quantity (1–999).",
+    errReference: "Reference number is too long.",
     errDates: "Departure cannot be before arrival.",
     errSend: "The message could not be sent. Your details are still here — please try again.",
     course: (name) => "See the course outline and prices for " + name,
@@ -163,7 +169,8 @@ const COPY = {
     title: "Nachricht senden", titleProduct: "Artikel anfragen", close: "Schließen", name: "Name", email: "E-Mail",
     travel: "Reisedaten", optional: "optional", arrival: "Anreise", departure: "Abreise",
     subject: "Betreff", choose: "Bitte wählen", message: "Nachricht", messageOptional: "Nachricht (optional)",
-    quantity: "Stückzahl", send: "Nachricht senden", sendProduct: "Anfrage senden",
+    quantity: "Stückzahl", reference: "Buchungs- oder Rechnungsnummer",
+    send: "Nachricht senden", sendProduct: "Anfrage senden",
     sending: "Wird gesendet…",
     sent: "Danke. Deine Nachricht ist angekommen. Wir antworten in der Regel innerhalb von 24 Stunden.",
     sentProduct: "Danke. Deine Anfrage ist eingegangen. Wir antworten in der Regel innerhalb von 24 Stunden.",
@@ -172,6 +179,7 @@ const COPY = {
     errSubject: "Bitte wähle einen Betreff.",
     errMessage: "Bitte schreib eine Nachricht.",
     errQuantity: "Bitte gib eine gültige Stückzahl ein (1–999).",
+    errReference: "Die Referenznummer ist zu lang.",
     errDates: "Die Abreise darf nicht vor der Anreise liegen.",
     errSend: "Die Nachricht konnte nicht gesendet werden. Deine Eingaben bleiben erhalten — bitte versuche es erneut.",
     course: (name) => "Kursablauf und Preise für " + name + " ansehen",
@@ -182,7 +190,8 @@ const COPY = {
     title: "ส่งข้อความ", titleProduct: "สอบถามสินค้า", close: "ปิด", name: "ชื่อ", email: "อีเมล",
     travel: "วันเดินทาง", optional: "ไม่บังคับ", arrival: "วันมาถึง", departure: "วันเดินทางกลับ",
     subject: "หัวข้อ", choose: "กรุณาเลือก", message: "ข้อความ", messageOptional: "ข้อความ (ไม่บังคับ)",
-    quantity: "จำนวน", send: "ส่งข้อความ", sendProduct: "ส่งคำถาม",
+    quantity: "จำนวน", reference: "หมายเลขการจองหรือใบแจ้งหนี้",
+    send: "ส่งข้อความ", sendProduct: "ส่งคำถาม",
     sending: "กำลังส่ง…",
     sent: "ขอบคุณ เราได้รับข้อความแล้ว โดยปกติเราจะตอบกลับภายใน 24 ชั่วโมง",
     sentProduct: "ขอบคุณ เราได้รับคำถามแล้ว โดยปกติเราจะตอบกลับภายใน 24 ชั่วโมง",
@@ -191,6 +200,7 @@ const COPY = {
     errSubject: "กรุณาเลือกหัวข้อ",
     errMessage: "กรุณาเขียนข้อความ",
     errQuantity: "กรุณากรอกจำนวนที่ถูกต้อง (1–999)",
+    errReference: "หมายเลขอ้างอิงยาวเกินไป",
     errDates: "วันเดินทางกลับต้องไม่อยู่ก่อนวันมาถึง",
     errSend: "ส่งข้อความไม่สำเร็จ ข้อมูลที่กรอกไว้ยังอยู่ กรุณาลองอีกครั้ง",
     course: (name) => "ดูรายละเอียดคอร์สและราคา " + name,
@@ -228,6 +238,10 @@ const messageHint = document.getElementById("contact-message-hint");
 const messageReq = document.getElementById("contact-message-req");
 const messageWrapper = document.getElementById("contact-message-wrapper");
 const quantityWrapper = document.getElementById("contact-quantity-wrapper");
+const referenceWrapper = document.getElementById("contact-reference-wrapper");
+const travelWrapper = document.getElementById("contact-travel-wrapper");
+const arrivalWrapper = document.getElementById("contact-arrival-wrapper");
+const departureWrapper = document.getElementById("contact-departure-wrapper");
 const productBox = document.getElementById("contact-product-box");
 const productNameEl = document.getElementById("contact-product-name");
 const productRefEl = document.getElementById("contact-product-ref");
@@ -237,6 +251,7 @@ const send = document.getElementById("contact-send");
 let topics = [];
 let products = [];
 let currentProduct = null;
+let currentTopicMeta = null;
 let sending = false;
 let sent = false;
 
@@ -268,9 +283,26 @@ function datesIssue() {
 
 function renderInfo() {
   const topic = topics.find((item) => item.id === subject.value);
+  currentTopicMeta = topic || null;
   info.replaceChildren();
   messageHint.textContent = "";
   messageHint.hidden = true;
+
+  const hideDates = topic && topic.hideDates;
+  const showRef = topic && topic.showReference;
+
+  travelWrapper.hidden = hideDates;
+  arrivalWrapper.hidden = hideDates;
+  departureWrapper.hidden = hideDates;
+  referenceWrapper.hidden = !showRef;
+
+  if (hideDates || showRef) {
+    messageReq.hidden = true;
+    document.querySelector('[data-label="message"]').textContent = t.messageOptional;
+  } else if (!isProductMode) {
+    messageReq.hidden = false;
+    document.querySelector('[data-label="message"]').textContent = t.message;
+  }
 
   if (!topic) {
     info.hidden = true;
@@ -282,7 +314,7 @@ function renderInfo() {
     messageHint.hidden = false;
   }
 
-  if (topic.kind === "other" || topic.kind === "product" || !topic.path) {
+  if (topic.kind === "other" || topic.kind === "product" || topic.kind === "support" || !topic.path) {
     info.hidden = true;
     return;
   }
@@ -308,9 +340,11 @@ function validateForm() {
   const nameError = name.length < 2 ? t.errName : "";
   const emailError = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? t.errEmail : "";
   const subjectError = !topics.some((item) => item.id === subject.value) ? t.errSubject : "";
-  const messageRequired = !isProductMode;
+  const hideDates = currentTopicMeta && currentTopicMeta.hideDates;
+  const showRef = currentTopicMeta && currentTopicMeta.showReference;
+  const messageRequired = !isProductMode && !hideDates && !showRef;
   const messageError = messageRequired && message.length < 2 ? t.errMessage : "";
-  const dateError = datesIssue();
+  const dateError = hideDates ? "" : datesIssue();
   setError("contact-name", nameError);
   setError("contact-email", emailError);
   setError("contact-subject", subjectError);
@@ -324,7 +358,13 @@ function validateForm() {
   }
   setError("contact-quantity", quantityError);
 
-  return !(nameError || emailError || subjectError || messageError || dateError || quantityError);
+  let referenceError = "";
+  if (showRef) {
+    const ref = document.getElementById("contact-reference").value.trim();
+    if (ref.length > 100) referenceError = t.errReference;
+  }
+
+  return !(nameError || emailError || subjectError || messageError || dateError || quantityError || referenceError);
 }
 
 let turnstileScript;
@@ -414,6 +454,10 @@ form.addEventListener("submit", async (event) => {
       payload.quantity = parseInt(document.getElementById("contact-quantity").value, 10);
     }
 
+    if (currentTopicMeta && currentTopicMeta.showReference) {
+      payload.reference = document.getElementById("contact-reference").value.trim();
+    }
+
     const response = await fetch("/contact-api", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -433,6 +477,7 @@ form.addEventListener("submit", async (event) => {
       subject: ["contact-subject", t.errSubject],
       message: ["contact-message", t.errMessage],
       quantity: ["contact-quantity", t.errQuantity],
+      reference: ["contact-reference", t.errReference],
       dates: ["contact-dates", t.errDates]
     }[reason];
     if (field) setError(field[0], field[1]);
