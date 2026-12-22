@@ -225,6 +225,31 @@ export const TOPICS = [
     de: "Anfrage Gebrauchtausrüstung",
     th: "สอบถามอุปกรณ์มือสอง",
   }),
+  topic("dive-insurance", "support", "day-trips/insurance", {
+    en: "Dive Insurance",
+    de: "Tauchversicherung",
+    th: "ประกันดำน้ำ",
+  }),
+  topic("privacy-request", "support", "privacy-policy", {
+    en: "Privacy Request",
+    de: "Datenschutzanfrage",
+    th: "คำขอความเป็นส่วนตัว",
+  }),
+  topic("refund-request", "support", "refund-policy", {
+    en: "Request a Return",
+    de: "Retoure anfragen",
+    th: "ขอคืนสินค้า",
+  }),
+  topic("refund-status", "support", "refund-policy", {
+    en: "Refund Status Inquiry",
+    de: "Rückerstattungsstatus erfragen",
+    th: "สอบถามสถานะการคืนเงิน",
+  }),
+  topic("exchange-request", "support", "refund-policy", {
+    en: "Request an Exchange",
+    de: "Umtausch anfragen",
+    th: "ขอเปลี่ยนสินค้า",
+  }),
   topic("other", "other", "", {
     en: "Other",
     de: "Sonstiges",
@@ -238,10 +263,16 @@ export function topicById(id) {
   return TOPIC_BY_ID.get(id) || null;
 }
 
+const REFUND_TOPICS = new Set(["refund-request", "refund-status", "exchange-request"]);
+const SHOP_EMAIL_TOPICS = new Set(["refund-request", "refund-status", "exchange-request"]);
+const NO_DATES_TOPICS = new Set(["privacy-request", "refund-request", "refund-status", "exchange-request"]);
+
 export function publicTopics() {
   return TOPICS.map(({ id, kind, path, label, hint }) => {
     const entry = { id, kind, path, label };
     if (hint) entry.hint = hint;
+    if (NO_DATES_TOPICS.has(id)) entry.hideDates = true;
+    if (REFUND_TOPICS.has(id)) entry.showReference = true;
     return entry;
   });
 }
@@ -281,14 +312,20 @@ export function contactIssue(input) {
   const topic = topicById(input.subject);
   if (!topic) return "subject";
   const isProductInquiry = topic.id === "used-gear";
+  const isRefundInquiry = REFUND_TOPICS.has(topic.id);
   if (isProductInquiry) {
     const product = productById(input.product);
     if (!product) return "product";
     const qty = input.quantity;
     if (typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 999) return "quantity";
   }
+  if (isRefundInquiry) {
+    const ref = typeof input.reference === "string" ? input.reference.trim() : "";
+    if (ref && ref.length > 100) return "reference";
+  }
   const message = text(input.message, 4000);
-  if (!isProductInquiry && message.length < 2) return "message";
+  const messageRequired = !isProductInquiry && !isRefundInquiry && topic.id !== "privacy-request";
+  if (messageRequired && message.length < 2) return "message";
   const arrival = typeof input.arrival === "string" ? input.arrival.trim() : "";
   const departure =
     typeof input.departure === "string" ? input.departure.trim() : "";
@@ -297,6 +334,8 @@ export function contactIssue(input) {
   if (arrival && departure && departure < arrival) return "dates";
   return "";
 }
+
+export const SHOP_EMAIL = "shop@changdiving.com";
 
 export function buildContactEmail(input) {
   const topic = topicById(input.subject);
@@ -311,8 +350,16 @@ export function buildContactEmail(input) {
     : "https://changdiving.com/" + lang + "/contact/";
 
   const isProductInquiry = topic.id === "used-gear";
+  const isRefundInquiry = REFUND_TOPICS.has(topic.id);
+  const isPrivacyRequest = topic.id === "privacy-request";
+  const hideDates = NO_DATES_TOPICS.has(topic.id);
   let textBody;
   let subjectLine;
+  let toEmail = CONTACT_TO;
+
+  if (SHOP_EMAIL_TOPICS.has(topic.id)) {
+    toEmail = SHOP_EMAIL;
+  }
 
   if (isProductInquiry) {
     const product = productById(input.product);
@@ -333,23 +380,54 @@ export function buildContactEmail(input) {
       message,
     ].join("\n");
     subjectLine = "Artikelanfrage – " + productName + " (" + product.ref + ")";
-  } else {
+  } else if (isRefundInquiry) {
+    const ref = input.reference && input.reference.trim() ? input.reference.trim() : "—";
+    const message = input.message && input.message.trim() ? input.message.trim() : "—";
     textBody = [
       "Name: " + input.name.trim(),
       "E-Mail: " + input.email.trim(),
-      "Thema: " + label + " (" + topic.id + ")",
-      "Anreise: " + arrival,
-      "Abreise: " + departure,
+      "Anfragetyp: " + label + " (" + topic.id + ")",
+      "Buchungs-/Rechnungsnummer: " + ref,
       "Sprache: " + lang,
       "Seite: " + sourcePage,
       "",
-      input.message.trim(),
+      "Nachricht:",
+      message,
     ].join("\n");
+    subjectLine = label + (ref !== "—" ? " – " + ref : "");
+  } else if (isPrivacyRequest) {
+    const message = input.message && input.message.trim() ? input.message.trim() : "—";
+    textBody = [
+      "Name: " + input.name.trim(),
+      "E-Mail: " + input.email.trim(),
+      "Anfragetyp: " + label + " (" + topic.id + ")",
+      "Sprache: " + lang,
+      "Seite: " + sourcePage,
+      "",
+      "Nachricht:",
+      message,
+    ].join("\n");
+    subjectLine = "Privacy Request – " + input.name.trim();
+  } else {
+    const lines = [
+      "Name: " + input.name.trim(),
+      "E-Mail: " + input.email.trim(),
+      "Thema: " + label + " (" + topic.id + ")",
+    ];
+    if (!hideDates) {
+      lines.push("Anreise: " + arrival);
+      lines.push("Abreise: " + departure);
+    }
+    lines.push("Sprache: " + lang);
+    lines.push("Seite: " + sourcePage);
+    lines.push("");
+    lines.push(input.message.trim());
+    textBody = lines.join("\n");
     subjectLine = "Website-Kontaktanfrage – " + label;
   }
 
   return {
-    to: CONTACT_TO,
+    to: toEmail,
     replyTo: input.email.trim(),
     subject: subjectLine,
     text: textBody,

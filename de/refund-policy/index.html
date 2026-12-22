@@ -932,16 +932,55 @@
           Nach Erhalt und Prüfung der Rücksendung erfolgt die Rückerstattung auf
           die ursprüngliche Zahlungsmethode. Die Bearbeitungszeit variiert je
           nach Bank. Bei Verzögerungen kontaktieren Sie uns bitte unter
-          <a href="mailto:shop@changdiving.com">shop@changdiving.com</a>.
+          <code style="user-select: all; cursor: pointer">shop@changdiving.com</code>.
         </p>
 
         <h2 id="refund-exchanges">Umtausch:</h2>
         <p>
           Ein Umtausch ist nur bei defekten oder beschädigten Artikeln möglich.
-          Schreiben Sie uns an
-          <a href="mailto:shop@changdiving.com">shop@changdiving.com</a>, wenn
-          Sie Hilfe benötigen.
+          Kontaktieren Sie uns, wenn Sie Hilfe benötigen.
         </p>
+
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 30px 0 12px;
+          "
+        >
+          <button
+            type="button"
+            class="btn-cta"
+            data-contact-trigger
+            data-contact-topic="refund-request"
+            data-contact-lang="de"
+            data-contact-source="/de/refund-policy/"
+          >
+            Retoure anfragen
+          </button>
+          <button
+            type="button"
+            class="btn-cta btn-cta--outline"
+            data-contact-trigger
+            data-contact-topic="refund-status"
+            data-contact-lang="de"
+            data-contact-source="/de/refund-policy/"
+          >
+            Rückerstattungsstatus prüfen
+          </button>
+          <button
+            type="button"
+            class="btn-cta btn-cta--outline"
+            data-contact-trigger
+            data-contact-topic="exchange-request"
+            data-contact-lang="de"
+            data-contact-source="/de/refund-policy/"
+          >
+            Umtausch anfragen
+          </button>
+        </div>
       </div>
     </main>
 
@@ -1034,6 +1073,7 @@
       </div>
     </footer>
     <script src="../../js/global.min.js?v=a11y-menu-2" defer></script>
+    <script src="../../js/contact-form.js?v=round2" defer></script>
     <!-- Breadcrumb Structured Data -->
     <script type="application/ld+json">
       {
