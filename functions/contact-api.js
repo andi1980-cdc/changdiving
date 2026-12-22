@@ -1,4 +1,4 @@
-import { buildContactEmail, contactIssue, publicTopics } from "./_contact.js";
+import { buildContactEmail, contactIssue, publicTopics, publicProducts } from "./_contact.js";
 
 const JSON_HEADERS = { "Cache-Control": "no-store" };
 
@@ -28,6 +28,7 @@ export async function onRequest({ request, env }) {
       code: siteKey ? "ready" : "unavailable",
       siteKey,
       topics: publicTopics(),
+      products: publicProducts(),
     });
   }
 

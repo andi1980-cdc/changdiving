@@ -4,8 +4,41 @@ const LANGS = new Set(["en", "de", "th"]);
 
 export const CONTACT_TO = "info@changdiving.com";
 
-function topic(id, kind, path, label) {
-  return { id, kind, path, label };
+function topic(id, kind, path, label, hint) {
+  return hint ? { id, kind, path, label, hint } : { id, kind, path, label };
+}
+
+function product(id, name, ref) {
+  return { id, name, ref };
+}
+
+export const PRODUCTS = [
+  product("tank-alu-used", {
+    en: "Aluminum Tanks with Valve (Used)",
+    de: "Aluminiumflaschen mit Ventil (Gebraucht)",
+    th: "ถังอลูมิเนียมพร้อมวาล์ว (มือสอง)",
+  }, "TANK-ALU-USED"),
+  product("apeks-xtx20-set", {
+    en: "APEKS XTX-20 Regulator Set (INT)",
+    de: "APEKS XTX-20 Atemregler-Set (INT)",
+    th: "ชุดเร็กกูเลเตอร์ APEKS XTX-20 (INT)",
+  }, "APEKS-XTX20-SET"),
+  product("sp-mk2-parts", {
+    en: "Scubapro MK2 First Stage (Complete in Parts)",
+    de: "Scubapro MK2 Erste Stufe (Komplett in Teilen)",
+    th: "Scubapro MK2 First Stage (ครบชุดแยกชิ้น)",
+  }, "SP-MK2-PARTS"),
+  product("su-zoop-novo", {
+    en: "Suunto Zoop Novo Dive Computer",
+    de: "Suunto Zoop Novo Tauchcomputer",
+    th: "ไดฟ์คอมพิวเตอร์ Suunto Zoop Novo",
+  }, "SU-ZOOP-NOVO"),
+];
+
+const PRODUCT_BY_ID = new Map(PRODUCTS.map((item) => [item.id, item]));
+
+export function productById(id) {
+  return PRODUCT_BY_ID.get(id) || null;
 }
 
 export const TOPICS = [
@@ -140,9 +173,13 @@ export const TOPICS = [
     th: "Sidemount Diver",
   }),
   topic("solo-diver", "course", "courses/solo-diver", {
-    en: "Solo Diver",
-    de: "Solo Diver",
-    th: "Solo Diver",
+    en: "SDI Solo Diver",
+    de: "SDI Solo Diver",
+    th: "SDI Solo Diver",
+  }, {
+    en: "Please include your certification level, number of logged dives, and training goals.",
+    de: "Bitte nenne dein Brevet, die Anzahl geloggter Tauchgänge und dein Trainingsziel.",
+    th: "กรุณาระบุระดับใบรับรอง จำนวนไดฟ์ที่บันทึก และเป้าหมายการฝึก",
   }),
   topic("advanced-wreck", "course", "courses/advanced-wreck", {
     en: "TDI Advanced Wreck",
@@ -174,6 +211,20 @@ export const TOPICS = [
     de: "TDI Tech Package",
     th: "TDI Tech Package",
   }),
+  topic("tdi-technical", "course", "courses/technical-diving-courses", {
+    en: "TDI / Technical Diving",
+    de: "TDI / Technisches Tauchen",
+    th: "TDI / ดำน้ำเทคนิค",
+  }, {
+    en: "Please include your certifications, number of logged dives, and desired training.",
+    de: "Bitte nenne deine Brevets, die Anzahl geloggter Tauchgänge und das gewünschte Training.",
+    th: "กรุณาระบุใบรับรองที่มี จำนวนไดฟ์ที่บันทึก และการฝึกที่ต้องการ",
+  }),
+  topic("used-gear", "product", "equipment/used-scuba-gear", {
+    en: "Used Equipment Inquiry",
+    de: "Anfrage Gebrauchtausrüstung",
+    th: "สอบถามอุปกรณ์มือสอง",
+  }),
   topic("other", "other", "", {
     en: "Other",
     de: "Sonstiges",
@@ -188,7 +239,15 @@ export function topicById(id) {
 }
 
 export function publicTopics() {
-  return TOPICS.map(({ id, kind, path, label }) => ({ id, kind, path, label }));
+  return TOPICS.map(({ id, kind, path, label, hint }) => {
+    const entry = { id, kind, path, label };
+    if (hint) entry.hint = hint;
+    return entry;
+  });
+}
+
+export function publicProducts() {
+  return PRODUCTS.map(({ id, name, ref }) => ({ id, name, ref }));
 }
 
 function text(value, max) {
@@ -221,8 +280,15 @@ export function contactIssue(input) {
   if (!email || !EMAIL_RE.test(email)) return "email";
   const topic = topicById(input.subject);
   if (!topic) return "subject";
+  const isProductInquiry = topic.id === "used-gear";
+  if (isProductInquiry) {
+    const product = productById(input.product);
+    if (!product) return "product";
+    const qty = input.quantity;
+    if (typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 999) return "quantity";
+  }
   const message = text(input.message, 4000);
-  if (message.length < 2) return "message";
+  if (!isProductInquiry && message.length < 2) return "message";
   const arrival = typeof input.arrival === "string" ? input.arrival.trim() : "";
   const departure =
     typeof input.departure === "string" ? input.departure.trim() : "";
@@ -240,21 +306,52 @@ export function buildContactEmail(input) {
     input.arrival && input.arrival.trim() ? input.arrival.trim() : "—";
   const departure =
     input.departure && input.departure.trim() ? input.departure.trim() : "—";
-  const textBody = [
-    "Name: " + input.name.trim(),
-    "E-Mail: " + input.email.trim(),
-    "Thema: " + label + " (" + topic.id + ")",
-    "Anreise: " + arrival,
-    "Abreise: " + departure,
-    "Sprache: " + lang,
-    "Seite: https://changdiving.com/" + lang + "/contact/",
-    "",
-    input.message.trim(),
-  ].join("\n");
+  const sourcePage = input.sourcePage && typeof input.sourcePage === "string"
+    ? input.sourcePage.trim()
+    : "https://changdiving.com/" + lang + "/contact/";
+
+  const isProductInquiry = topic.id === "used-gear";
+  let textBody;
+  let subjectLine;
+
+  if (isProductInquiry) {
+    const product = productById(input.product);
+    const productName = product.name[lang] || product.name.en;
+    const qty = input.quantity;
+    const message = input.message && input.message.trim() ? input.message.trim() : "—";
+    textBody = [
+      "Name: " + input.name.trim(),
+      "E-Mail: " + input.email.trim(),
+      "Produkt: " + productName + " (Ref: " + product.ref + ")",
+      "Stückzahl: " + qty,
+      "Anreise: " + arrival,
+      "Abreise: " + departure,
+      "Sprache: " + lang,
+      "Seite: " + sourcePage,
+      "",
+      "Nachricht:",
+      message,
+    ].join("\n");
+    subjectLine = "Artikelanfrage – " + productName + " (" + product.ref + ")";
+  } else {
+    textBody = [
+      "Name: " + input.name.trim(),
+      "E-Mail: " + input.email.trim(),
+      "Thema: " + label + " (" + topic.id + ")",
+      "Anreise: " + arrival,
+      "Abreise: " + departure,
+      "Sprache: " + lang,
+      "Seite: " + sourcePage,
+      "",
+      input.message.trim(),
+    ].join("\n");
+    subjectLine = "Website-Kontaktanfrage – " + label;
+  }
+
   return {
     to: CONTACT_TO,
     replyTo: input.email.trim(),
-    subject: "Website-Kontaktanfrage – " + label,
+    subject: subjectLine,
     text: textBody,
   };
 }
