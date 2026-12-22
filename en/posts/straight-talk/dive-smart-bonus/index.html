@@ -1719,102 +1719,304 @@
         </ol>
 
         <!-- Universal Booking CTA -->
-        <div id="dsb-submit" style="text-align: center; margin: 40px 0">
-          <div
-            style="
+        <div id="dsb-submit" style="margin: 40px 0">
+          <style>
+            #dsb-submit .cdc-book__section {
+              margin-top: 0;
+              padding: 1rem;
+              border: 1px solid #dce7ec;
+              border-radius: 0.85rem;
+              text-align: left;
+            }
+            #dsb-submit .cdc-book__grid {
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 0.7rem 1rem;
+            }
+            #dsb-submit .cdc-book__field {
+              display: grid;
+              align-content: start;
+              gap: 0.3rem;
+              min-width: 0;
+            }
+            #dsb-submit .cdc-book__field > label,
+            #dsb-submit .cdc-book__legend {
+              font-size: 0.88rem;
+              font-weight: 630;
+            }
+            #dsb-submit .cdc-book__field input,
+            #dsb-submit .cdc-book__field select {
+              width: 100%;
+              min-width: 0;
+              max-width: 100%;
+              min-height: 44px;
+              padding: 0.48rem 0.62rem;
+              border: 1px solid #b8cdd6;
+              border-radius: 0.55rem;
+              color: #142b39;
+              background: #fff;
+            }
+            #dsb-submit .cdc-book__field input[type="date"] {
+              display: block;
+              -webkit-appearance: none;
+              appearance: none;
+            }
+            #dsb-submit .cdc-book__hint {
+              font-size: 0.84rem;
+              line-height: 1.45;
+              color: #4c6571;
+            }
+            #dsb-submit .cdc-book__field-error {
+              margin: 0;
+              font-size: 0.84rem;
+              line-height: 1.45;
+              color: #85261f;
+            }
+            #dsb-submit .cdc-book__field input[aria-invalid="true"],
+            #dsb-submit .cdc-book__field select[aria-invalid="true"] {
+              border-color: #c45c54;
+            }
+            #dsb-submit .cdc-book__req {
+              color: #85261f;
+              font-weight: 700;
+            }
+            #dsb-submit .cdc-book__span {
+              grid-column: 1 / -1;
+            }
+            #dsb-submit .cdc-book__choice {
               display: flex;
               flex-wrap: wrap;
-              gap: 15px;
-              justify-content: center;
-              align-items: center;
-            "
-          >
-            <button
-              onclick="openUniversalBookingEmail()"
-              class="cta-button"
-              style="
-                background: linear-gradient(to right, #005a8c, #023e5c);
-                color: white;
-                padding: 15px 30px;
-                border: none;
-                border-radius: 12px;
-                font-size: 18px;
-                font-weight: bold;
-                cursor: pointer;
-                transition: transform 0.2s ease;
-              "
-              onmouseover="this.style.transform='translateY(-2px)'"
-              onmouseout="this.style.transform='translateY(0)'"
-            >
-              📧 Submit Quiz and Booking Request
-            </button>
-            <button
-              onclick="clearQuizAnswers()"
-              class="cta-button"
-              style="
-                background: #999;
-                color: white;
-                padding: 15px 30px;
-                border: none;
-                border-radius: 12px;
-                font-size: 18px;
-                font-weight: bold;
-                cursor: pointer;
-                transition: transform 0.2s ease;
-              "
-              onmouseover="this.style.transform='translateY(-2px)'"
-              onmouseout="this.style.transform='translateY(0)'"
-            >
-              🗑️ Clear All Answers
-            </button>
-          </div>
-          <p
-            style="
-              margin-top: 15px;
-              font-size: 12px;
-              color: #666;
-              max-width: 600px;
-              margin-left: auto;
-              margin-right: auto;
-            "
-          >
-            <em
-              >Please note: Discounts cannot be multiplied or combined with
-              other offers.</em
-            >
-          </p>
-        </div>
-
-        <script>
-          function openUniversalBookingEmail() {
-            let quizAnswersText = "🧠 Dive Knowledge Quiz Answers:\n\n";
-            for (let i = 1; i <= 22; i++) {
-              const answer = document.getElementById("q" + i)?.value || "";
-              quizAnswersText += `Q${i}: ${answer}\n`;
+              gap: 0.75rem 1.25rem;
             }
-            const quizAnswersEncoded = encodeURIComponent(quizAnswersText);
-
-            const subject = "Booking Request + Dive Knowledge Quiz Answers";
-            const body = `Hello Chang Diving Team,%0A%0AI'd like to book a day-trip: (which)%0A I'd like to book a scuba course: (which)%0A%0A${quizAnswersEncoded}%0A%0A🔹 Preferred Dates:%0A%0A🔹 Personal Details:%0AName: %0ADate of Birth: %0ACertification Level: %0ATotal Dives: %0ALast Dive Date: %0APhoto of Certification Card: (attached)%0A%0A🔹 Contact:%0APhone: %0AEmail: %0AHotel Name: %0A%0A🔹 Food Preferences:%0AVegetarian: Yes/No%0AFood Allergies: %0A%0A🔹 Equipment Requirements:%0AT-shirt Size: %0AShoe Size: %0A%0A🔹 Booking adons:%0ARequested Package: %0ANitrox (certified diver) Upgrade: Yes/No https://changdiving.com/en/posts/scuba-knowledge/nitrox-info/%0AGoPro rent: Yes/No https://changdiving.com/en/day-trips/rent-gopro/%0ADive Insurance: yes/No https://changdiving.com/en/day-trips/insurance/%0AOwn Equipment: Yes/No (if yes, tank + weights only =5% discount)%0A%0AThank you and see you underwater!`;
-
-            window.location.href = `mailto:info@changdiving.com?subject=${encodeURIComponent(subject)}&body=${body}`;
-          }
-
-          function clearQuizAnswers() {
-            if (
-              confirm(
-                "Are you sure you want to clear all quiz answers? This cannot be undone."
-              )
-            ) {
-              for (let i = 1; i <= 22; i++) {
-                const input = document.getElementById("q" + i);
-                if (input) {
-                  input.value = "";
-                }
+            #dsb-submit .cdc-book__choice label {
+              display: flex;
+              align-items: center;
+              gap: 0.4rem;
+              font-weight: 500;
+            }
+            #dsb-submit .booking-submit,
+            #dsb-submit .dsb-clear {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              margin-top: 1rem;
+              padding: 0.8rem 1.2rem;
+              min-height: 48px;
+              border: 1px solid transparent;
+              border-radius: 0.65rem;
+              font-weight: 680;
+              cursor: pointer;
+            }
+            #dsb-submit .booking-submit {
+              width: 100%;
+              background: #0b516b;
+              color: #fff;
+            }
+            #dsb-submit .booking-submit:hover:not(:disabled) {
+              background: #064053;
+            }
+            #dsb-submit .booking-submit:disabled,
+            #dsb-submit .dsb-clear:disabled {
+              cursor: default;
+              opacity: 0.55;
+            }
+            #dsb-submit .dsb-clear {
+              width: 100%;
+              background: #eef3f5;
+              color: #203b4b;
+              border-color: #dbe6e8;
+            }
+            #dsb-submit .cdc-book__status {
+              margin-top: 0.9rem;
+              border: 1px solid #75baa7;
+              border-radius: 0.65rem;
+              padding: 0.8rem;
+              background: #eff9f4;
+              color: #0a533e;
+              overflow-wrap: anywhere;
+            }
+            #dsb-submit .cdc-book__status--error {
+              border-color: #edafa9;
+              background: #fff1ef;
+              color: #85261f;
+            }
+            #dsb-submit .cdc-book__status--pending {
+              border-color: #b6d4dd;
+              color: #244b5e;
+              background: #eef7fa;
+            }
+            #dsb-submit .cdc-book__hp {
+              position: absolute;
+              width: 1px;
+              height: 1px;
+              overflow: hidden;
+              clip-path: inset(50%);
+            }
+            #dsb-submit [hidden] {
+              display: none !important;
+            }
+            @media (max-width: 560px) {
+              #dsb-submit .cdc-book__field input,
+              #dsb-submit .cdc-book__field select {
+                font-size: max(16px, 1rem);
+              }
+              #dsb-submit .cdc-book__grid {
+                grid-template-columns: minmax(0, 1fr);
               }
             }
-          }
-        </script>
+          </style>
+          <form id="dsb-form" novalidate>
+            <div class="cdc-book__hp" aria-hidden="true">
+              <label for="dsb-website">Website</label>
+              <input
+                id="dsb-website"
+                name="website"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+            <section class="cdc-book__section">
+              <h2 id="dsb-title">Submit quiz</h2>
+              <p id="dsb-form-intro" class="cdc-book__hint"></p>
+              <div class="cdc-book__grid" style="margin-top: 1rem">
+                <div class="cdc-book__field cdc-book__span">
+                  <label for="dsb-name"
+                    ><span id="dsb-name-label">Name</span>
+                    <span class="cdc-book__req">*</span></label
+                  >
+                  <input
+                    id="dsb-name"
+                    name="name"
+                    type="text"
+                    autocomplete="name"
+                    required
+                    maxlength="80"
+                  />
+                  <p
+                    id="dsb-name-error"
+                    class="cdc-book__field-error"
+                    hidden
+                  ></p>
+                </div>
+                <div class="cdc-book__field cdc-book__span">
+                  <label for="dsb-email"
+                    ><span id="dsb-email-label">Email</span>
+                    <span class="cdc-book__req">*</span></label
+                  >
+                  <input
+                    id="dsb-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    maxlength="254"
+                  />
+                  <p
+                    id="dsb-email-error"
+                    class="cdc-book__field-error"
+                    hidden
+                  ></p>
+                </div>
+                <div class="cdc-book__field cdc-book__span">
+                  <p class="cdc-book__legend" id="dsb-booking-label">Booking</p>
+                  <div class="cdc-book__choice">
+                    <label
+                      ><input
+                        type="radio"
+                        name="bookingMode"
+                        value="new"
+                        checked
+                      />
+                      <span id="dsb-booking-new-label"
+                        >I do not have a booking yet</span
+                      ></label
+                    >
+                    <label
+                      ><input
+                        type="radio"
+                        name="bookingMode"
+                        value="existing"
+                      />
+                      <span id="dsb-booking-existing-label"
+                        >I already have a booking</span
+                      ></label
+                    >
+                  </div>
+                </div>
+                <div id="dsb-new-fields" class="cdc-book__span">
+                  <div class="cdc-book__grid">
+                    <div class="cdc-book__field">
+                      <label for="dsb-activity"
+                        ><span id="dsb-activity-label">Preferred activity</span>
+                        <span class="cdc-book__req">*</span></label
+                      >
+                      <select id="dsb-activity" name="activity">
+                        <option value="">Please choose</option>
+                      </select>
+                      <p
+                        id="dsb-activity-error"
+                        class="cdc-book__field-error"
+                        hidden
+                      ></p>
+                    </div>
+                    <div class="cdc-book__field">
+                      <label for="dsb-date"
+                        ><span id="dsb-date-label">Preferred date</span>
+                        <span class="cdc-book__req">*</span></label
+                      >
+                      <input id="dsb-date" name="preferredDate" type="date" />
+                      <p
+                        id="dsb-date-error"
+                        class="cdc-book__field-error"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  id="dsb-existing-fields"
+                  class="cdc-book__field cdc-book__span"
+                  hidden
+                >
+                  <label for="dsb-reference"
+                    ><span id="dsb-reference-label">Booking reference</span>
+                    <span class="cdc-book__req">*</span></label
+                  >
+                  <input
+                    id="dsb-reference"
+                    name="reference"
+                    type="text"
+                    maxlength="100"
+                  />
+                  <p
+                    id="dsb-reference-error"
+                    class="cdc-book__field-error"
+                    hidden
+                  ></p>
+                </div>
+              </div>
+              <p
+                id="dsb-answers-error"
+                class="cdc-book__field-error"
+                hidden
+              ></p>
+              <div id="dsb-turnstile"></div>
+              <button type="submit" class="booking-submit" id="dsb-send">
+                Submit quiz
+              </button>
+              <button type="button" class="dsb-clear" id="dsb-clear">
+                Clear all answers
+              </button>
+              <p id="dsb-status" class="cdc-book__status" hidden></p>
+              <p class="cdc-book__hint" style="margin-top: 0.9rem">
+                <em id="dsb-note"
+                  >Discounts cannot be multiplied or combined with other
+                  offers.</em
+                >
+              </p>
+            </section>
+          </form>
+        </div>
       </div>
     </main>
     <!-- WhatsApp Button -->
@@ -1903,6 +2105,7 @@
         </div>
       </div>
     </footer>
+    <script src="/js/dive-smart-bonus.js" defer></script>
     <script src="../../../../js/global.min.js?v=a11y-menu-2" defer></script>
     <!-- Breadcrumb Structured Data -->
     <script type="application/ld+json">

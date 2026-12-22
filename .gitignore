@@ -51,6 +51,9 @@ node_modules/
 # dotenv environment variables file
 .env
 
+# Local Wrangler state
+.wrangler/
+
 # Backup files
 *~
 *.bak
